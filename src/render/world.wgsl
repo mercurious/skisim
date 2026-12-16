@@ -1,17 +1,19 @@
 struct Frame {
   eye: vec4f,      // aspect
   right: vec4f,    // tan(fov/2)
-  up: vec4f,       // simulation time
+  up: vec4f,       // seconds
   forward: vec4f,  // peripheral blur
   light: vec4f,    // warmth
   origin: vec4f,   // haze
   sx: vec4f,       // shadow half width
-  sy: vec4f,       // enabled
+  sy: vec4f,       // shadows enabled
   opts: vec4f,     // sparkle, detail, pixel x, pixel y
   feet: vec4f,     // contact
-  weather: vec4f,
+  weather: vec4f,  // overcast, snowfall, drift, snow texture span
 }
 @group(0) @binding(0) var<uniform> g: Frame;
+@group(0) @binding(1) var bedTex: texture_2d<f32>;
+@group(0) @binding(2) var bedSampler: sampler;
 @group(1) @binding(0) var snowTex: texture_2d<f32>;
 @group(1) @binding(1) var grainSampler: sampler;
 @group(1) @binding(2) var shadowTex: texture_depth_2d;
@@ -30,66 +32,107 @@ struct Fragment {
   @location(2) color: vec3f,
   @location(3) @interpolate(flat) kind: f32,
 }
-struct Screen {
-  @builtin(position) clip: vec4f,
-  @location(0) uv: vec2f,
-}
+struct Screen { @builtin(position) clip: vec4f, @location(0) uv: vec2f }
 fn sunlight(p: vec3f) -> vec3f {
   let q = p - g.origin.xyz;
-  return vec3f(dot(q,g.sx.xyz)/g.sx.w, dot(q,g.sy.xyz)/g.sx.w, 0.5 - dot(q,g.light.xyz)/320.);
+  return vec3f(dot(q,g.sx.xyz)/g.sx.w, dot(q,g.sy.xyz)/g.sx.w, .5-dot(q,g.light.xyz)/320.);
 }
-@vertex fn shadow(a: Vertex) -> @builtin(position) vec4f { return vec4f(sunlight(a.position), 1.); }
+fn imprint(p: vec2f) -> vec2f {
+  return textureSampleLevel(bedTex,bedSampler,p/g.weather.w,0.).rg;
+}
+fn surface(a: Vertex) -> vec3f {
+  var p = a.position;
+  let delta = abs(p.xz-g.feet.xz);
+  let dist = max(delta.x,delta.y);
+  if (a.kind>=0.) {
+    let morph = smoothstep(1.68,2.25,dist/a.color.y);
+    p.y += a.color.x*morph;
+  }
+  if ((a.kind>=0. || a.kind == -6.) && dist<55.) {
+    p.y -= imprint(p.xz).r*(1.-smoothstep(43.,55.,dist));
+  }
+  return p;
+}
+fn viewPoint(p: vec3f) -> vec4f {
+  let q = p - g.eye.xyz;
+  return vec4f(dot(q,g.right.xyz)/(g.eye.w*g.right.w),dot(q,g.up.xyz)/g.right.w,.045,dot(q,g.forward.xyz));
+}
+@vertex fn shadow(a: Vertex) -> @builtin(position) vec4f { return vec4f(sunlight(surface(a)),1.); }
 @vertex fn project(a: Vertex) -> Fragment {
-  let q = a.position - g.eye.xyz;
-  let clip = vec4f(dot(q,g.right.xyz)/(g.eye.w*g.right.w),dot(q,g.up.xyz)/g.right.w,0.045,dot(q,g.forward.xyz));
-  return Fragment(clip, a.position, a.normal, a.color, a.kind);
+  let p = surface(a);
+  return Fragment(viewPoint(p),p,a.normal,a.color,a.kind);
+}
+fn orient(p:vec3f, cs:vec2f) -> vec3f {
+  return vec3f(p.x*cs.x+p.z*cs.y,p.y,p.z*cs.x-p.x*cs.y);
+}
+@vertex fn shadowForest(a:Vertex, @location(4) loc:vec4f, @location(5) info:vec4f) -> @builtin(position) vec4f {
+  return vec4f(sunlight(loc.xyz+orient(a.position,info.xy)*loc.w),1.);
+}
+@vertex fn forest(a:Vertex, @location(4) loc:vec4f, @location(5) info:vec4f) -> Fragment {
+  var p = loc.xyz+orient(a.position,info.xy)*loc.w;
+  p.y -= info.w*smoothstep(485.,612.,distance(loc.xz,g.feet.xz));
+  return Fragment(viewPoint(p),p,orient(a.normal,info.xy),a.color*info.z,a.kind);
 }
 @vertex fn full(@builtin(vertex_index) i: u32) -> Screen {
   let c = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return Screen(vec4f(c*2.-1., 0., 1.), c*vec2f(1.,-1.)+vec2f(0.,1.));
+  return Screen(vec4f(c*2.-1.,0.,1.),c*vec2f(1.,-1.)+vec2f(0.,1.));
 }
 fn visibility(p: vec3f, n: vec3f) -> f32 {
-  if (g.sy.w < 0.5) { return 1.; }
-  let q = sunlight(p+n*.043);
+  if (g.sy.w < .5) { return 1.; }
+  let q = sunlight(p+n*.038);
   let edge = max(abs(q.x),abs(q.y));
   if (edge >= 1.) { return 1.; }
   let uv = q.xy*vec2f(.5,-.5)+.5;
-  let z = q.z-.000093;
-  let w = .54 / f32(textureDimensions(shadowTex).x);
+  let z = q.z-.000073;
+  let w = .56 / f32(textureDimensions(shadowTex).x);
   var light = textureSampleCompareLevel(shadowTex,compare,uv+vec2f(-w,w),z);
   light += textureSampleCompareLevel(shadowTex,compare,uv+vec2f(w,w),z);
   light += textureSampleCompareLevel(shadowTex,compare,uv+vec2f(-w,-w),z);
   light += textureSampleCompareLevel(shadowTex,compare,uv+vec2f(w,-w),z);
   return mix(light*.25,1.,smoothstep(.76,.99,edge));
 }
-fn field(uv: vec2f, lod: f32) -> vec4f { return textureSampleLevel(snowTex,grainSampler,uv,lod); }
-fn horizon(ray: vec3f) -> vec3f {
-  let facing = pow(max(0.,dot(ray,g.light.xyz)),5.);
-  return mix(vec3f(.72,.815,.915), vec3f(1.,.864,.705), g.light.w * (.18+.82*facing));
+fn field(uv:vec2f,lod:f32) -> vec4f { return textureSampleLevel(snowTex,grainSampler,uv,lod); }
+fn horizon(ray:vec3f) -> vec3f {
+  let facing = pow(max(0.,dot(ray,g.light.xyz)),6.);
+  return mix(vec3f(.684,.794,.887),vec3f(1.,.842,.681),g.light.w*(.09+.9*facing));
 }
 @fragment fn sky(a: Screen) -> @location(0) vec4f {
   let xy = (a.uv*2.-1.)*vec2f(g.eye.w,-1.)*g.right.w;
   let d = normalize(g.forward.xyz+xy.x*g.right.xyz+xy.y*g.up.xyz);
   let mu = dot(d,g.light.xyz);
-  let airMass = 1./(.087+max(d.y,0.));
-  let rayleigh = vec3f(.048,.116,.242);
+  let airMass = 1./(.065+max(d.y,0.));
+  let rayleigh = vec3f(.046,.107,.237);
   let trans = exp(-rayleigh*airMass);
   let cosinePhase = .75*(1.+mu*mu);
-  var color = (1.-trans)*vec3f(.68,.91,1.22)*cosinePhase + vec3f(.078,.235,.407);
-  let mie = .058*pow(max(.018,1.73-1.706*mu),-1.26);
-  let sun = mix(vec3f(1.,.99,.94),vec3f(1.,.78,.53),g.light.w);
-  color = mix(horizon(d),color,smoothstep(-.035,.46,d.y));
-  color += sun * (mie*.61+smoothstep(.99992,.999977,mu)*1.3);
-  let p = d.xz / max(.055,d.y+.065);
-  let cirrus = field(p*vec2f(.075,.31),1.).a * .65 + field(p*.29+.1,1.).a*.35;
-  color = mix(color, vec3f(.986,.949,.925), smoothstep(.578,.831,cirrus)*.28*smoothstep(.06,.34,d.y));
+  let haze = horizon(d);
+  var color = (1.-trans)*vec3f(.82,.934,1.04)*cosinePhase+vec3f(.073,.214,.375);
+  let mie = .025*pow(max(.001,1.74-1.72*mu),-1.15);
+  let sun = mix(vec3f(1.,.982,.932),vec3f(1.,.709,.418),g.light.w);
+  color = mix(haze,color,smoothstep(-.04,.38,d.y));
+  color += sun*(mie*.54+smoothstep(.99991,.999978,mu)*1.63);
+  let p = d.xz/max(.042,d.y+.059);
+  let cirrus = field(p*vec2f(.077,.253)+g.up.w*.00046,.45).a*.69+field(p*.247+.13,1.).a*.31;
+  color = mix(color,vec3f(1.,.927,.855),smoothstep(.542,.84,cirrus)*.42*smoothstep(.04,.22,d.y));
+  color = mix(color,vec3f(.665,.739,.816)*(.81+.382*cirrus),g.weather.x);
   return vec4f(color,1.);
 }
-fn haze(c: vec3f, dir: vec3f, dist: f32) -> vec3f {
-  let optical = dist * g.origin.w * (.000202 + .00012*exp(-max(dir.y,0.)*8.));
+fn haze(c:vec3f,dir:vec3f,dist:f32) -> vec3f {
+  let optical = dist*g.origin.w*(.000092+.000068*exp(-max(dir.y,0.)*8.)+.0032*g.weather.y);
   let veil = 1.-exp(-optical);
-  let tint = mix(vec3f(.44,.618,.838),horizon(dir),smoothstep(.04,1.95,optical));
-  return mix(c,tint,veil);
+  let tint = mix(vec3f(.39,.552,.747),horizon(dir),smoothstep(.04,1.59,optical));
+  let glare = pow(max(0.,dot(dir,g.light.xyz)),19.)*.101*(1.-g.weather.x);
+  return mix(c,tint,veil)+glare*vec3f(1.,.743,.497)*smoothstep(0.,130.,dist);
+}
+// A fracture field draped over the flanks, continuous through steep walls.
+fn granite(p:vec3f, n:vec3f, lod:f32) -> vec4f {
+  let st = vec2f(.68*p.x-.74*p.z,p.y+.19*p.x+.077*p.z);
+  let rock = field(st * vec2f(.0018,.0042),max(0.,lod-8.));
+  let detail = field(st * vec2f(.011,.075)+rock.a*.064,lod-5.);
+  let seam = smoothstep(.31,.55,detail.a+.119*rock.a);
+  let base = mix(vec3f(.234,.228,.252),vec3f(.468,.409,.382),rock.a);
+  let albedo = base*(.66+.39*seam+.34*detail.b);
+  let snow = smoothstep(.565,.832,n.y+.45*(rock.a-.5)+.22*(detail.a-.5));
+  return vec4f(albedo,snow);
 }
 @fragment fn scene(i: Fragment) -> @location(0) vec4f {
   let p = i.world;
@@ -106,89 +149,124 @@ fn haze(c: vec3f, dir: vec3f, dist: f32) -> vec3f {
   var spec = vec3f(0.);
   var sun = 1.;
   if (dist < 146.) { sun = visibility(p,n); }
-  let ice = kind==1 || kind==13;
+  let rock = saturate(-i.color.z);
   if (kind == -5) {
-    let detail = field(p.xz*.0013 + p.y*vec2f(.0002,.001),.8);
+    let detail = field(p.xz*.0013+p.y*vec2f(.0002,.001),.8);
     let cracks = field(p.xy*vec2f(.0006,.002)+p.z*.00035,.4);
-    let snow = smoothstep(.27,.67,i.color.x+.84*(detail.a-.5)+.51*(cracks.a-.5));
-    albedo = mix(vec3f(.263,.291,.37)*(cracks.r*.29+.88),vec3f(.98,.986,1.),snow);
-    sun = smoothstep(-.17,.29,dot(n,l)+.47*(detail.a-.5));
-    occ = .73+.43*detail.a;
+    let snow = smoothstep(.267,.657,i.color.x+.72*(detail.a-.5)+.53*(cracks.a-.5));
+    albedo = mix(vec3f(.281,.302,.367)*(cracks.r*.26+.88),vec3f(.967,.98,1.),snow);
+    sun = smoothstep(-.21,.34,dot(n,l)+.67*(detail.a-.5));
+    occ = .64+.56*detail.a;
   } else if (kind >= 0) {
-    let deposit = field(p.xz*.0093, max(0.,lod-6.)).a;
+    let deposit = field(p.xz*.0137,max(0.,lod-6.)).a;
     let drift = vec2f(p.x*.106-p.z*.036,p.z*.187+p.x*.043);
-    let ridges = field(drift*vec2f(.42,1.23)+deposit*.12,lod-3.4);
-    let sh = ridges.a-.51;
+    let ridges = field(drift*vec2f(.38,1.23)+deposit*.17,lod-3.4);
+    let sh = ridges.a-.53;
     let micro = field(p.xz*.358,lod-1.5);
-    let crystal = field(p.xz*1.75,lod+.76);
-    let grain = (micro.rg-.5)*.38+(crystal.rg-.5)*.54;
-    let wind = vec3f(grain.x+.31*sh,0.,grain.y+.53*sh);
-    var textureScale = .22;
-    if (kind==0) { textureScale = .14; }
-    if (kind==2) { textureScale = .28; }
+    let crystal = field(p.xz*1.57,lod+.69);
+    let grain = (micro.rg-.5)*.33+(crystal.rg-.5)*.63;
+    let trough = sin(p.z*5.7+p.x*2.7+sh*9.+deposit*4.);
+    let flute = (trough*.19+sh)*smoothstep(.32,.81,deposit);
+    let wind = vec3f(grain.x+.31*sh+.39*flute,0.,grain.y+.64*sh+.85*flute);
+    var textureScale = .255;
+    if (kind == 0) { textureScale = .14; }
+    if (kind == 2) { textureScale = .265; }
     n = normalize(n+wind*textureScale*g.opts.y);
-    albedo = vec3f(.996,.995,1.) * (1.+.072*sh + (deposit-.5)*.054 + (micro.b-.5)*.076*g.opts.y);
-    if (kind==0) {
+    let brushed = .113*sh+(deposit-.5)*.114+(micro.b-.5)*.118+.065*flute;
+    albedo = vec3f(.993,.992,1.)*(1.+brushed*g.opts.y);
+    if (kind == 0) {
       let line = p.x+.091*sin(p.z*.115)+.006*sin(p.z*.6);
       let rib = sin(line*77.6);
-      let rake = (1.-smoothstep(5.,31.,dist))*(.56+micro.a*.74);
-      n = normalize(n + vec3f(rake*.082*rib,0.,0.));
-      albedo *= 1.+rake*.038*rib;
+      let rake = (1.-smoothstep(5.,27.,dist))*(.58+micro.a*.79);
+      n = normalize(n+vec3f(rake*.11*rib,0.,0.));
+      albedo *= 1.+rake*.046*rib;
     }
-    if (kind<7 && !ice) {
-      // Older traces break at drifts, in pairs, without any screen-space motion.
+    if (kind<7 && kind!=1) {
       let arcs = p.x+4.3*sin(p.z*.102+1.67)+.85*sin(.117*p.z+.24*p.x);
       let pair = abs(abs(fract(arcs*.085)-.5)*11.76-.204);
-      albedo *= 1.-(1.-smoothstep(.015,.061+dist*.001,pair))*.118*smoothstep(.295,.59,deposit)*(1.-smoothstep(21.,102.,dist));
+      albedo *= 1.-(1.-smoothstep(.012,.051+dist*.001,pair))*.146*smoothstep(.311,.64,deposit)*(1.-smoothstep(21.,96.,dist));
     }
-    if (kind==3 || kind==4) { albedo *= vec3f(.945,.974,.998) * (.97+.075*ridges.a); }
-    if (kind==5 || kind==6) { albedo *= vec3f(.952,.938,.87) * (.95+.093*ridges.a); }
-    if (ice) {
-      albedo = mix(vec3f(.47,.682,.811),vec3f(.914,.966,.998),smoothstep(.32,.73,ridges.a));
-      spec += vec3f(.43,.59,.72) * pow(1.-max(0.,dot(-ray,n)),3.);
+    if (kind == 3 || kind == 4) { albedo *= vec3f(.955,.979,1.)*(.95+.094*ridges.a); }
+    if (kind == 5 || kind == 6) { albedo *= vec3f(.969,.945,.896)*(.93+.101*ridges.a); }
+    let ice = smoothstep(.08,.96,i.color.z+.42*sh);
+    if (ice > .001) {
+      let glaze = mix(vec3f(.524,.696,.813),vec3f(.876,.925,.964),smoothstep(.25,.736,ridges.a));
+      albedo = mix(albedo,glaze,ice);
+      spec += vec3f(.174,.246,.305)*pow(1.-max(0.,dot(-ray,n)),3.)*ice;
     }
-    if (kind>=7 && kind<13) {
+    if (kind>=7 && kind<13 && kind!=10) {
       var base = vec3f(.329,.37,.143);
       if (kind==8) { base = vec3f(.46,.322,.229); }
       if (kind==9) { base = vec3f(.426,.408,.368); }
-      if (kind==10) { base = vec3f(.263,.262,.286); }
       if (kind==11) { base = vec3f(.574,.308,.173); }
       if (kind==12) { base = vec3f(.39,.415,.492); }
       albedo = base*(.52+.56*deposit+.27*ridges.r+.2*micro.g);
     }
-    let halfRay = normalize(l-ray);
-    let sparkle = pow(max(0.,dot(halfRay,n)),iceScale(ice));
-    let sparkleMask = smoothstep(.84,.986,crystal.b+.135*micro.r);
-    let glint = sparkleMask * (.14 + .83*pow(1.-abs(dot(ray,n)),2.)) * (1.-smoothstep(13.,48.,dist));
-    spec += sun*(vec3f(1.,.967,.883)*sparkle*select(.118,.63,ice)+vec3f(g.opts.x*glint));
+    if (rock>.001 || (p.y>130. && n.y<.78)) {
+      let stone = granite(p,n,lod);
+      let shell = smoothstep(.12,.75,rock+(.754-n.y)*1.98+.46*sh);
+      albedo = mix(albedo,stone.rgb,shell*(1.-stone.a));
+      occ *= 1.-.19*shell*smoothstep(.3,.76,1.-deposit);
+    }
     let under = p-g.feet.xyz;
-    occ *= 1.-.255*exp(-dot(under,under)*2.48)*g.feet.w;
+    let range = max(abs(under.x),abs(under.z));
+    if (range < 55.) {
+      let groove = imprint(p.xz);
+      let fade = 1.-smoothstep(43.,55.,range);
+      if (groove.r > .001) {
+        let a = vec2f(.075,0.);
+        let gx = imprint(p.xz+a).r-imprint(p.xz-a).r;
+        let gz = imprint(p.xz+a.yx).r-imprint(p.xz-a.yx).r;
+        n = normalize(n+vec3f(gx,0.,gz)*5.6*fade);
+      }
+      occ *= 1.-min(.31,.76*groove.g+.42*groove.r)*fade;
+      occ *= 1.-.216*exp(-dot(under,under)*2.74)*g.feet.w;
+    }
+    let sparkle = pow(max(0.,dot(normalize(l-ray),n)),mix(67.,171.,ice));
+    let sparkleMask = smoothstep(.81,.974,crystal.b+.132*micro.r);
+    let glint = sparkleMask*(.185+.78*pow(1.-abs(dot(ray,n)),2.))*(1.-smoothstep(11.,43.,dist));
+    spec += sun*(vec3f(1.,.954,.844)*sparkle*mix(.078,.497,ice)+vec3f(g.opts.x*glint))*(1.-rock);
   } else if (kind == -3) {
     let reflectDir = reflect(ray,n);
-    albedo = mix(vec3f(.85,.131,.034),vec3f(1.,.83,.213),smoothstep(-.4,.47,reflectDir.y));
+    albedo = mix(vec3f(.714,.085,.034),vec3f(1.,.838,.183),smoothstep(-.39,.48,reflectDir.y));
     spec = vec3f(.52,.32,.25)*pow(1.-abs(dot(n,ray)),2.);
   } else if (kind == -2) {
     spec += vec3f(.39,.407,.44)*pow(max(0.,dot(reflect(ray,n),l)),23.)*sun;
   } else if (kind == -1) {
     let rim = pow(1.-abs(dot(n,ray)),3.);
-    spec += vec3f(.119,.126,.155)*rim;
+    spec += vec3f(.115,.124,.153)*rim;
+  } else if (kind == -4) {
+    // Dither only intervening branches, keeping the rest of a passing tree
+    // and its shadow intact. No scene object vanishes at the camera boundary.
+    if (dist < 8.) {
+      let boom = g.feet.xyz + vec3f(0.,.9,0.) - g.eye.xyz;
+      let t = clamp(dot(delta,boom)/max(.01,dot(boom,boom)),0.,1.);
+      let radius = length(delta-t*boom);
+      let alpha = smoothstep(.46,1.22,radius);
+      if (fract(52.982*fract(dot(i.clip.xy,vec2f(.0671,.00584)))) > alpha) { discard; }
+    }
+    let frost = field(p.xz*.137+p.y*.061,lod-2.46);
+    albedo *= .854+.18*frost.a+.108*frost.b;
   }
   let nl = max(0.,dot(n,l));
-  let blue = mix(vec3f(.195,.236,.304),vec3f(.519,.664,.847),n.y*.44+.56);
-  let solar = mix(vec3f(.59,.54,.47),vec3f(.73,.498,.253),warm);
-  let bounce = vec3f(.125,.136,.142)*max(0.,-.55*n.y+.43);
-  let wrap = pow(nl,.74);
-  let diffuse = blue + bounce + solar*(wrap*sun + .048*sun);
-  var color = albedo*diffuse*occ + spec;
-  if (kind == -6) { color = albedo*mix(vec3f(.54,.683,.818),vec3f(1.,.958,.91),sun); }
-  let high = max(color.r,max(color.g,color.b));
-  color /= 1.+max(0.,high-.927)*.49;
+  let blue = mix(vec3f(.183,.223,.302),vec3f(.496,.629,.819),n.y*.44+.56);
+  let solar = mix(vec3f(.594,.51,.408),vec3f(.843,.551,.252),warm);
+  let bounce = vec3f(.162,.149,.156)*max(0.,-.55*n.y+.5);
+  let wrap = pow(nl,.716);
+  let halo = (1.-abs(sun*2.-1.))*.069;
+  let direct = solar*((wrap+.045)*sun+halo);
+  let diffuse = mix(blue+bounce+direct,blue*1.19+bounce,g.weather.x);
+  var color = albedo*diffuse*occ+spec*(1.-.75*g.weather.x);
+  if (kind == -6) { color = albedo*mix(vec3f(.544,.678,.812),vec3f(.882,.906,.941),sun); }
+  let hi = max(color.r,max(color.g,color.b));
+  color /= 1.+max(0.,hi-.934)*.72;
   return vec4f(haze(color,ray,dist),1.);
 }
-fn iceScale(ice: bool) -> f32 { return select(47.,131.,ice); }
 @fragment fn particles(i: Fragment) -> @location(0) vec4f {
   let r2 = dot(i.normal.xy,i.normal.xy);
   let a = max(0.,1.-r2);
-  let cloud = mix(a*a, smoothstep(0.,.15,a), select(0.,1.,i.kind == -8.));
-  return vec4f(i.color,cloud*i.normal.z);
+  let cloud = mix(a*a,smoothstep(0.,.15,a),select(0.,1.,i.kind == -8.));
+  let glow = pow(saturate(dot(normalize(i.world-g.eye.xyz),g.light.xyz)),5.);
+  let tint = mix(vec3f(.889,.931,.994),vec3f(1.,.923,.783),glow);
+  return vec4f(i.color*tint,cloud*i.normal.z);
 }

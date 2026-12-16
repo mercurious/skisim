@@ -104,7 +104,7 @@ async function main() {
     const factor = c.view.scale * (c.view.autoScale ? scale : 1)
     const w = width || Math.max(2, Math.round(innerWidth * dpr * factor)), h = height || Math.max(2, Math.round(innerHeight * dpr * factor))
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
-    renderer.draw(run.state, c, route.terrain, camera, w, h)
+    renderer.draw(run.state, c, route.terrain, run.sim.snow, camera, w, h)
     dirty = false
   }
   function playing() { return !waiting && !paused && !document.hidden && (!ui.panel || ui.panel === 'settings') }

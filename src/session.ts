@@ -2,6 +2,7 @@ import { DT, HZ, defaults, type Settings } from './config.ts'
 import { axes, neutral, type Intent } from './control.ts'
 import { Simulation, type Drop, type State } from './sim.ts'
 import type { Terrain } from './terrain.ts'
+import { historyTicks } from './snow.ts'
 
 export class Clock {
   private fraction = 0
@@ -42,13 +43,14 @@ export class Session {
   sim: Simulation
   run: Replay
   private history: State[] = []
-  readonly historyTicks = 15 * HZ
+  readonly historyTicks = historyTicks
   private rewindRemainder = 0
   private replayIndex = 0
   private playhead = neutral()
   replaying = false
   constructor(world: Terrain, drop: Drop, config = defaults()) {
     this.sim = new Simulation(world, drop, config)
+    this.sim.snow.recording = true
     this.run = { seed: world.seed, drop, tape: new Tape(), edits: [{ at: 0, values: structuredClone(config) }] }
   }
   get state() { return this.sim.s }
@@ -65,6 +67,7 @@ export class Session {
     this.replayIndex = 0
     this.restore(0)
     this.sim = new Simulation(this.sim.world, this.run.drop, this.sim.config)
+    this.sim.snow.recording = true
     this.history.length = 0
   }
   advance(input: Intent, rewind = false) {
@@ -80,6 +83,7 @@ export class Session {
         if (!slot || slot.tick !== sim.s.tick - 1) break
         sim.s = { ...slot }
       }
+      sim.snow.rewind(sim.s.tick)
       if (run.edits.length > 1) {
         this.replayIndex = 0
         this.restore(sim.s.tick)

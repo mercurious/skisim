@@ -38,14 +38,17 @@ export class Traces {
       const w = (powder ? .097 : .019) + .32 * clamp(Math.abs(Math.sin(s.attack))) + .09 * clamp(s.thump)
       const track = { p: trail, side: right, w, tick: s.tick, color: powder ? deep : shadow, n: s.normal }
       trail.y = t.height(trail.x, trail.z) + .013
-      this.marks.push(track)
-      const amount = plume * (powder ? 9 : 4.8) * c.view.spray * clamp(load, 0, 1.65)
+      if (!dry && s.snow !== 'wood' && s.snow !== 'metal') this.marks.push(track)
+      if (s.snow === 'wood' || s.snow === 'metal') continue
+      const intensity = s.snow === 'rock' ? Math.max(plume, .32) : plume
+      const amount = intensity * (powder ? 10 : 4.8) * c.view.spray * clamp(load, 0, 1.65) * clamp(s.speed / 8)
       for (let j = 0; j < amount; j++) {
         const a = hash(j, s.tick, side), b = hash(j + 16, s.tick, side), f = hash(j + 39, s.tick, side)
         if (a + j > amount) break
         const dir = (.3 * side - .78 * Math.sign(s.lateral)) * (1 + b * 5) * (.21 + plume)
         const p = mad(foot, s.course, -.15 - .6 * b)
-        const vel = mad(mad(mul(s.vel, .19 + .61 * b), right, dir), s.normal, (.4 + a * 4.5) * (.41 + plume) + s.thump)
+        const throwSpeed = (.4 + a * (powder ? 6.4 : 4.5)) * (.41 + intensity) + s.thump
+        const vel = mad(mad(mul(s.vel, .19 + .61 * b), right, dir), s.normal, throwSpeed)
         const cloud = !dry && !wet && (powder ? f > .24 : f > .73)
         this.chips.push({ tick: s.tick, p, vel, life: (cloud ? .92 : .38) * (.56 + a),
           size: cloud ? (.044 + .19 * a) * (powder ? 2 : 1) : .009 + f * .026,
@@ -60,11 +63,12 @@ export class Traces {
     const start = Math.max(0, marks.length - 2900)
     for (let j = start; j < marks.length; j++) {
       const a = marks[j], k = m.count
+      if (a.tick > s.tick) break
       for (const sign of [-1, 1]) {
         m.vertex(mad(a.p, a.side, a.w * sign), a.n, a.color, -6)
         m.vertex(mad(a.p, a.side, a.w * sign * 1.49), a.n, rim, -6)
       }
-      if (j < start + 2 || a.tick - marks[j - 2].tick > step || a.tick > s.tick) continue
+      if (j < start + 2 || a.tick - marks[j - 2].tick > step) continue
       m.quad(k - 8, k - 6, k + 2, k)
       m.quad(k - 7, k - 8, k, k + 1)
       m.quad(k - 6, k - 5, k + 3, k + 2)

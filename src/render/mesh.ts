@@ -110,11 +110,11 @@ export class Batch {
     device.queue.writeBuffer(this.verts, 0, mesh.vertices, 0, len)
     device.queue.writeBuffer(this.indices, 0, mesh.indices, 0, mesh.size)
   }
-  draw(pass: GPURenderPassEncoder) {
+  draw(pass: GPURenderPassEncoder, instances = 1, first = 0) {
     if (!this.used) return
     pass.setVertexBuffer(0, this.verts!)
     pass.setIndexBuffer(this.indices!, 'uint32')
-    pass.drawIndexed(this.used)
+    pass.drawIndexed(this.used, instances, 0, 0, first)
   }
   destroy() { this.verts?.destroy(); this.indices?.destroy() }
 }

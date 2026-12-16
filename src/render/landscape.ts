@@ -3,14 +3,11 @@ import { Mountain, bottom } from '../mountain.ts'
 import { clamp, dot, sub, unit, v, type Vec } from '../math.ts'
 import type { View } from '../camera.ts'
 import type { Terrain } from '../terrain.ts'
-import { cellSize, propAt } from '../props.ts'
 import { Batch, Mesh } from './mesh.ts'
-import { object } from './objects.ts'
 import { peaks } from './peaks.ts'
 
 const tileSide = 16, maxLevel = 7, divisions = 32
 const heights = new Float64Array((divisions + 3) ** 2)
-const shade = v(1, 1, 1)
 interface Tile {
   batch: Batch, center: Vec, radius: number, used: number
 }
@@ -27,7 +24,11 @@ function terrainPatch(mesh: Mesh, world: Terrain, x: number, z: number, level: n
     const dx = (heights[q + 1] - heights[q - 1]) / (2 * d), dz = (heights[q + w] - heights[q - w]) / (2 * d)
     const normal = unit(v(-dx, 1, -dz))
     const kind = materials.indexOf(world.kind(p.x, p.z, p.y, dx, dz))
-    const idx = mesh.vertex(p, normal, shade, kind)
+    // Error against the parent triangulation, for distance-continuous LOD.
+    const stride = (i & 1) + (j & 1) * w
+    const delta = .5 * (heights[q - stride] + heights[q + stride]) - p.y
+    const cover = kind === 10 ? -1 : kind === 1 || kind === 13 ? 1 : 0
+    const idx = mesh.vertex(p, normal, v(delta, size, cover), kind)
     if (i && j) mesh.quad(idx - n - 1, idx - 1, idx, idx - n)
   }
   // Skirts meet the next coarser patch even where alternate edge vertices diverge.
@@ -37,17 +38,10 @@ function terrainPatch(mesh: Mesh, world: Terrain, x: number, z: number, level: n
       const q = edge < 2 ? j * n + edge * divisions : j + (edge - 2) * divisions * n
       const idx = q * 10, data = mesh.vertices
       const p = v(data[idx], data[idx + 1] - d * 1.4, data[idx + 2])
-      const i = mesh.vertex(p, v(data[idx + 3], data[idx + 4], data[idx + 5]), shade, data[idx + 9])
+      const i = mesh.vertex(p, v(data[idx + 3], data[idx + 4], data[idx + 5]), v(data[idx + 6], size, data[idx + 8]), data[idx + 9])
       if (j) mesh.quad(last, i - 1, i, q)
       last = q
     }
-  }
-  if (level < 4) {
-    for (let i = x; i < x + size; i += cellSize) for (let j = z; j < z + size; j += cellSize) {
-      const prop = propAt(world, i / cellSize, j / cellSize)
-      if (prop) object(mesh, prop, level)
-    }
-    high += 18
   }
   return { center: v(x + size * .5, (low + high) * .5, z + size * .5), radius: .5 * Math.hypot(size, size, high - low) }
 }
@@ -70,7 +64,7 @@ export class Landscape {
   private visit(x: number, z: number, level: number, cx: number, cz: number) {
     const size = tileSide * 2 ** level
     const d = Math.max(Math.abs(x + .5 * size - cx), Math.abs(z + .5 * size - cz)) - size * .5
-    if (level && d < size * 1.14) {
+    if (level > -2 && d < size * 1.26) {
       const half = size / 2
       for (let i = 0; i < 4; i++) this.visit(x + (i & 1) * half, z + (i >> 1) * half, level - 1, cx, cz)
       return
@@ -85,7 +79,7 @@ export class Landscape {
     this.tiles.set(key, { ...bounds, batch, used: this.generation })
   }
   center(p: Vec) {
-    const cx = Math.round(p.x / 8) * 8, cz = Math.round(p.z / 8) * 8
+    const cx = Math.round(p.x / 2) * 2, cz = Math.round(p.z / 2) * 2
     if (cx === this.oldX && cz === this.oldZ) return
     this.oldX = cx; this.oldZ = cz
     this.generation++

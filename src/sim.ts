@@ -3,6 +3,7 @@ import type { Intent } from './control.ts'
 import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
 import { sample, type Terrain } from './terrain.ts'
 import { trunk } from './props.ts'
+import { Snowfield } from './snow.ts'
 import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from './flight.ts'
 
 export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number, velocity?: Vec }
@@ -40,6 +41,7 @@ function initial(world: Terrain, c: Settings, drop: Drop): State {
 export class Simulation {
   world: Terrain
   config: Settings
+  snow = new Snowfield()
   s: State
   constructor(world: Terrain, drop: Drop, config = defaults()) {
     this.world = world
@@ -82,7 +84,11 @@ export class Simulation {
     s.ground = hit.h
     s.snow = hit.kind
     const depth = c[hit.kind].sink / (1 + (s.speed / k.planeSpeed) ** 2)
-    s.sink = approach(s.sink, depth, DT, .15)
+    // Probe the bed just ahead of the shovels, not the groove being made at
+    // the boot. Old trenches alter support without recursively cutting deeper.
+    const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
+    const crater = clamp(s.thump, 0, 2) * Math.min(.145, c[hit.kind].sink * .63)
+    s.sink = approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : .15)
     s.height = s.p.y - hit.h + s.sink
     s.normalSpeed = dot(s.vel, hit.n)
     if (s.mode === 'snow') {
@@ -109,6 +115,7 @@ export class Simulation {
         s.falls++; s.crash = 0
       }
     }
+    this.snow.step(s, c)
     return s
   }
 

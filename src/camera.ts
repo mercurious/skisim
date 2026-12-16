@@ -63,7 +63,10 @@ export class Camera {
       : basis(slopeUp, unit(blend(slopeF, facing, s.mode === 'snow' ? .33 : 0)))
     const response = decay(dt, tracking ? .029 : .057)
     const headUp = unit(blend(this.headFrame.u, desired.u, response))
-    this.headFrame = basis(headUp, unit(blend(this.headFrame.f, desired.f, response)))
+    const a = this.headFrame.f, d = desired.f
+    const offset = Math.acos(clamp(a.x * d.x + a.y * d.y + a.z * d.z, -1, 1))
+    const turn = Math.min(offset * response, p.headSpeed * DEG * dt)
+    this.headFrame = basis(headUp, rotate(a, unit(cross(a, d), headUp), turn))
     this.active = true
   }
   view(s: State, c: Settings, world: Terrain, head: Vec, aspect: number): View {
