@@ -14,7 +14,7 @@
   <nav id="cue" aria-label="Ski controls" hidden>
     <button data-action="go" id="go"><svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path fill="currentColor" d="M2 1 14 8 2 15Z"/></svg><span>Drop in</span><kbd>Enter</kbd></button>
     <button data-action="help">Controls <kbd>H</kbd></button>
-    <button data-action="map">Lines <kbd>M</kbd></button>
+    <button data-action="map">Map <kbd>M</kbd></button>
     <button data-action="settings">Settings <kbd>G</kbd></button>
   </nav>
   <div id="status" role="status" hidden></div>
@@ -36,7 +36,21 @@
       <h2>Gamepad</h2><p>Left stick for hips, right stick for shoulders. Squeeze RT to flex, release to push. Bumpers reach for skis. X rewinds, B changes view and Y starts again.</p>
     </section>
     <section id="settings" hidden><label class="select">Tune <select id="group"></select></label><div id="values"></div><button id="reset">Restore group defaults</button></section>
-    <section id="map" hidden><div id="lines"></div></section>
+    <section id="map" hidden>
+      <div class="map-grid">
+        <canvas id="relief" aria-label="Relief map. Click to drop or use the list of zones."></canvas>
+        <div class="places">
+          <label class="seed">Seed <input id="seed" type="number" min="1" max="2147483647" aria-label="Mountain seed"></label>
+          <button id="shuffle">New mountain</button>
+          <p>Scroll to zoom. Triangles mark takeoffs. The orange line follows the main descent.</p>
+          <output id="point">Pick a point to start there.</output>
+          <label class="zone">Drop by zone<select id="zone"></select></label>
+          <button id="toZone">Choose zone</button>
+          <h2>Test range</h2>
+          <div id="lines"></div>
+        </div>
+      </div>
+    </section>
   </aside>
   <script type="module" src="/src/main.ts"></script>
 </body>

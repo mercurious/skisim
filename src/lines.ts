@@ -2,6 +2,8 @@ import { DT, type Settings } from './config.ts'
 import { neutral, type Intent } from './control.ts'
 import { TAU, smooth } from './math.ts'
 import { pilot } from './pilot.ts'
+import { Mountain } from './mountain.ts'
+import { descent, parkLine, dropAt } from './descent.ts'
 import { cliffRange, takeoffRange } from './features.ts'
 import { airInput, throws, under } from './sets.ts'
 import type { Drop, State } from './sim.ts'
@@ -14,6 +16,15 @@ export interface LineSpec {
   steer: (s: State, c: Settings, out: Intent) => Intent
 }
 export function line(name: string, seed = 1949): LineSpec {
+  const mountainLines: Record<string, number> = { mountain: 0, ridge: 0, face: 184, bowl: 731, gully: 1030, pillows: 1380,
+    glades: 1846, piste: 2665, park: 3695, corn: 4316, village: 5050, lake: 5520 }
+  if (Object.hasOwn(mountainLines, name)) {
+    const m = new Mountain(seed), z = mountainLines[name]
+    if (name === 'park') return parkLine(m)
+    if (!z) return descent(m)
+    const x = name === 'gully' ? -121 : name === 'pillows' ? -72 : m.center(z)
+    return descent(m, { ...dropAt(m, x, z), speed: 14.7 })
+  }
   const t = range(seed)
   const lane = (label: string, x: number, speed: number, terrain = t): LineSpec => ({
     label, terrain, drop: { x, z: 0, speed },

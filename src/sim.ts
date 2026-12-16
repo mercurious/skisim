@@ -2,6 +2,7 @@ import { DT, defaults, type Settings, type Surface } from './config.ts'
 import type { Intent } from './control.ts'
 import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
 import { sample, type Terrain } from './terrain.ts'
+import { trunk } from './props.ts'
 import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from './flight.ts'
 
 export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number, velocity?: Vec }
@@ -93,6 +94,20 @@ export class Simulation {
     } else if (s.mode === 'air') {
       spot(s, c)
       if (s.height <= b.height - .16 * s.flex && s.normalSpeed < 0) land(s, c, hit)
+    }
+    const collision = trunk(this.world, s)
+    if (collision) {
+      const { n, closing } = collision
+      s.vel = mad(s.vel, n, closing * 1.14)
+      s.speed = length(s.vel)
+      if (closing > c.flight.collisionSpeed) {
+        s.thump = closing * .18
+        s.impactTick = s.tick
+        s.efh = closing * closing / (2 * b.gravity)
+        s.landing = s.mode = 'crash'
+        s.tumble = mad(s.omega, cross(n, s.normal), .43 * closing)
+        s.falls++; s.crash = 0
+      }
     }
     return s
   }
@@ -186,7 +201,9 @@ export class Simulation {
     const drag = .5 * b.airDensity * cda * speed * speed / b.mass
     const plough = Math.abs(sinA * cutForce) + snow.sink * N * .3 / (1 + (speed / k.planeSpeed) ** 2)
     const brake = load * g * snow.glide * (1 + .31 * rough) + plough + drag
-    const along = -g * f.y - brake
+    const stroke = smooth(7, 2, speed) * Math.max(0, s.fore) * pressure
+    if (stroke > .1) s.plant = stroke * Math.sin(s.tick * DT * TAU * 1.41)
+    const along = -g * f.y - brake + stroke * b.poleDrive
     const next = Math.max(0, speed + along * DT)
     const paid = cost > 0 ? Math.min(cost, next * next / (2 * DT)) : cost * k.rebound
     const energySpeed = Math.sqrt(Math.max(0, next * next - 2 * DT * paid))

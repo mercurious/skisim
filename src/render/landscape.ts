@@ -1,4 +1,5 @@
 import { materials } from '../config.ts'
+import { Mountain, bottom } from '../mountain.ts'
 import { clamp, dot, sub, unit, v, type Vec } from '../math.ts'
 import type { View } from '../camera.ts'
 import type { Terrain } from '../terrain.ts'
@@ -63,7 +64,8 @@ export class Landscape {
   constructor(device: GPUDevice, t: Terrain) {
     this.world = t
     this.gpu = device
-    this.distance.upload(device, peaks(t.seed, 900, t.height(0, 0) - 1570))
+    const large = t instanceof Mountain
+    this.distance.upload(device, peaks(t.seed, large ? bottom * .5 : 900, large ? 450 : t.height(0, 0) - 1570, large ? 8900 : 5500))
   }
   private visit(x: number, z: number, level: number, cx: number, cz: number) {
     const size = tileSide * 2 ** level

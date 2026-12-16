@@ -47,6 +47,22 @@ input[type=range] { margin: 0; grid-column: 1 / -1; width: 100%; }
 #telemetry dl { font-size: .8rem; }
 #telemetry :is(dt,dd) { padding-block: .26rem; }
 #telemetry dd { font-family: ui-monospace, monospace; color: #ffcf82; }
+#panel:has(#map:not([hidden])) { width: min(44rem, 100vw - 40px); }
+.map-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(11rem, 1fr); gap: 1.2rem; }
+#relief { display: block; width: 100%; cursor: crosshair; border-radius: 3px; align-self: start; }
+.places { display: flex; flex-direction: column; align-items: stretch; gap: .42rem; font-size: .87rem; }
+.seed { display: flex; gap: .58rem; align-items: center; }
+.seed input { min-width: 0; width: 100%; padding: .41rem .54rem; background: #273c50; border-radius: 2px; cursor: text; }
+.zone { display: grid; gap: .36rem; }
+#point { color: var(--sun); margin-bottom: .65rem; min-height: 2.7em; }
+#lines button { padding: .52rem 0; }
+#shuffle, #toZone { padding: .44rem; border-radius: 3px; background: #36556e; }
+#shuffle:hover, #toZone:hover { background: #49728f; }
+.places h2 { margin-top: .64rem; }
+@media (max-width: 535px) {
+  .map-grid { grid-template-columns: 1fr; }
+  #panel:has(#map:not([hidden])) { width: calc(100vw - 20px); }
+}
 @media (max-width: 680px) {
   #cue { left: 12px; right: 12px; bottom: 16px; font-size: .82rem; }
   #cue button { padding: .94rem .5rem; flex: auto; gap: .33rem; }

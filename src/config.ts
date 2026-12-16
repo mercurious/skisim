@@ -30,7 +30,7 @@ export const ranges = {
     standingCdA: [.56, .1, 1.4, .01], tuckCdA: [.217, .08, .7, .001], reflex: [.86, 0, 1, .01],
     height: [.98, .86, 1.12, .01], compression: [.39, .18, .48, .01], extension: [.112, .04, .21, .001],
     stiffness: [411, 80, 880, 1], damping: [26, 3, 55, .5], absorption: [.68, .1, 1, .01],
-    push: [1.45, 0, 4, .01], pumpRate: [2.5, .5, 6, .01],
+    push: [1.45, 0, 4, .01], pumpRate: [2.5, .5, 6, .01], poleDrive: [5.8, 0, 10, .1],
   },
   ski: {
     length: [1.85, 1.3, 2.2, .01], waist: [.11, .065, .16, .001], sidecut: [20, 10, 45, .1],
@@ -48,6 +48,7 @@ export const ranges = {
     spotAngle: [31, 0, 52, 1], spotWindow: [.37, .1, .65, .01], landingAngle: [22, 8, 38, 1],
     cleanHeight: [1.25, .45, 2, .05], crashHeight: [2.72, 1.5, 4.5, .01], reboundLoss: [.83, .4, .98, .01],
     soakTime: [.226, .12, .48, .002], recovery: [1.86, 1.25, 2.5, .01], tumbleFriction: [.79, .35, 1.4, .01],
+    snowDrag: [.086, 0, .25, .001], collisionSpeed: [3.8, 1.5, 8, .1],
   },
   controls: {
     attack: [.34, .06, .9, .01], release: [.205, .05, .8, .005], legAttack: [.23, .05, .8, .005],

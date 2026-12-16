@@ -138,7 +138,9 @@ export function land(s: State, c: Settings, hit: Ground) {
   if (fail) {
     s.mode = 'crash'; s.crash = 0; s.falls++
     s.tumble = mad(s.omega, feet.target.r, 2 + Math.min(7, s.speed * .23))
-    s.vel = mad(s.vel, hit.n, -s.normalSpeed * .38)
+    const friction = a.tumbleFriction * Math.abs(s.normalSpeed) * .38
+    const tangent = plane(s.vel, hit.n)
+    s.vel = mad(mul(tangent, 1 - clamp(friction / Math.max(.1, length(tangent)))), hit.n, s.normalSpeed * .62)
     return
   }
   s.mode = 'snow'
@@ -176,6 +178,12 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   const floor = .305 + (b.height - .305) * rise
   const height = s.height
   let vel = v(s.vel.x, s.vel.y - b.gravity * DT, s.vel.z)
+  if (height <= floor + .12) {
+    // A tumbling body ploughs a much larger snow cross-section than two skis.
+    // Integrate quadratic drag implicitly: no sign change even at high speed.
+    const plough = a.snowDrag * (1 + 1.5 * c[s.snow].sink)
+    vel = mul(vel, 1 / (1 + plough * length(vel) * DT))
+  }
   if (height <= floor + .03 && dot(vel, s.normal) < 0) {
     const speed = -dot(vel, s.normal)
     const tangent = plane(vel, s.normal)
@@ -185,7 +193,8 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   }
   s.vel = vel
   s.p = mad(s.p, vel, DT)
-  s.p.y = Math.max(s.p.y, world.height(s.p.x, s.p.z) + floor - s.sink)
+  const bed = world.height(s.p.x, s.p.z) - s.sink
+  s.p.y = Math.max(s.p.y, bed + floor)
   s.course = unit(plane(s.vel, s.normal), s.course)
   s.load = s.leftLoad = s.rightLoad = s.pressure = 0
   if (s.crash > .29 && rise < .94) scatter(s, world, b.gravity)
@@ -193,7 +202,7 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   const rigid = turn(s.frame, unit(s.tumble), amount * DT)
   const straight = basis(s.normal, s.course)
   s.frame = basis(unit(blend(rigid.u, straight.u, rise)), unit(blend(rigid.f, straight.f, rise)))
-  if (s.crash >= a.recovery) {
+  if (s.crash >= a.recovery && s.p.y - bed < b.height + b.extension) {
     s.mode = 'snow'; s.switch = false; s.attack = s.crash = s.butter = s.soak = 0
     s.frame = s.contact = s.rigid = straight
     s.momentum = s.tumble = s.omega = s.trim = v(); s.loose = []

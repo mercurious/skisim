@@ -4,6 +4,7 @@ import { defaults, HZ } from './config.ts'
 import { neutral, type Intent } from './control.ts'
 import { Input } from './input.ts'
 import { line } from './lines.ts'
+import { TrailMap } from './map.ts'
 import { clamp } from './math.ts'
 import { nearby } from './props.ts'
 import { connect } from './render/device.ts'
@@ -30,12 +31,19 @@ async function main() {
   const camera = new Camera(), clock = new Clock(), audio = new Audio()
   const cameraHistory: object[] = []
   const c = defaults(), automatic = neutral()
-  let name = query.get('line') || 'range', seed = Number(query.get('seed')) || 1949
+  let name = query.get('line') || 'mountain', seed = Number(query.get('seed')) || 1949
   let route = line(name, seed), run = new Session(route.terrain, route.drop, c)
   let waiting = true, paused = false, pilot = manual, rewinding = false
   let dirty = true, then = 0, scale = 1, paced = 0, muted = false
   const ui = new UI(c, action, () => { run.edit(); dirty = true })
   const input = new Input(canvas, action)
+  const map = new TrailMap(seed, spec => {
+    route = spec; name = 'mountain'; seed = spec.terrain.seed
+    ui.toggle(''); reset(); ui.start(true, false)
+    const url = new URL(location.href)
+    url.searchParams.delete('line'); url.searchParams.set('seed', String(seed))
+    history.replaceState(null, '', url)
+  })
   function unlock() {
     if (manual || muted) return
     void audio.unlock().catch(error => {
@@ -75,7 +83,10 @@ async function main() {
     else if (key === 'fullscreen') {
       if (document.fullscreenElement) void document.exitFullscreen()
       else void document.documentElement.requestFullscreen()
-    } else if (['debug', 'help', 'settings', 'map'].includes(key)) ui.toggle(key)
+    } else if (['debug', 'help', 'settings', 'map'].includes(key)) {
+      ui.toggle(key)
+      if (key === 'map' && ui.panel === 'map') map.show(run.state, route)
+    }
     dirty = true
     ui.start(waiting, paused)
   }

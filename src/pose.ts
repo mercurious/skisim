@@ -31,11 +31,13 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
     return { foot: blend(free, p, ease), frame: turn(frame, frame.r, .19 * fold * ease) }
   }
   const ground = sample(t, foot.x, foot.z)
-  foot.y = ground.h - s.sink + .009 + .5 * k.waist * Math.abs(Math.sin(edge))
   const flat = basis(ground.n, frame.f)
   const tip = s.wheelie * .27 * (s.switch ? -1 : 1)
-  foot.y += Math.abs(Math.sin(tip)) * k.length * .38
-  return { foot, frame: skiFrame(turn(flat, flat.r, tip), edge) }
+  const ski = skiFrame(turn(flat, flat.r, tip), edge)
+  const pivot = k.length * .38 * Math.sign(tip) * smooth(.002, .09, Math.abs(tip))
+  const low = along(v(), ski, Math.sign(edge) * .5 * k.waist, -.006, pivot)
+  foot.y = t.height(foot.x + low.x, foot.z + low.z) - s.sink - low.y + .002
+  return { foot, frame: ski }
 }
 export function pose(s: State, c: Settings, t: Terrain): Pose {
   const air = s.mode === 'air', backwards = s.switch ? -1 : 1
@@ -91,8 +93,10 @@ export function skiPoint(leg: Leg, s: State, c: Settings, t: Terrain, u: number)
   const rocker = Math.max(0, (Math.abs(u) - .71) / .29) ** 2 * (u > 0 ? .113 : .075)
   const bend = s.bend * clamp(leg.load) * u * u
   const p = along(leg.foot, leg.frame, curve, rocker + bend, offset)
-  if (s.mode === 'snow' && Math.abs(s.wheelie) < .01) {
-    const floor = t.height(p.x, p.z) - s.sink + .008 + .5 * k.waist * Math.abs(Math.sin(s.edge))
+  if (s.mode === 'snow' && Math.abs(s.wheelie) < .01 && u !== 0) {
+    const half = .5 * (k.waist + .032 * u * u)
+    const offset = along(v(), leg.frame, Math.sign(s.edge) * (s.switch ? -half : half), -.006, 0)
+    const floor = t.height(p.x + offset.x, p.z + offset.z) - s.sink - offset.y + .002
     p.y = mix(p.y, floor + rocker, .95)
   }
   return p
