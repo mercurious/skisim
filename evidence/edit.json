@@ -1,0 +1,153 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "seconds": 65.5,
+  "rate": 48000,
+  "edit": [
+    {
+      "time": 0,
+      "duration": 4.5,
+      "clip": "01-ridge",
+      "in": 0,
+      "recording": "descent",
+      "firstTick": 480,
+      "view": "follow"
+    },
+    {
+      "time": 4.5,
+      "duration": 4,
+      "clip": "02-north-face",
+      "in": 0.5,
+      "recording": "descent",
+      "firstTick": 7320,
+      "view": "pov"
+    },
+    {
+      "time": 8.5,
+      "duration": 4,
+      "clip": "25-cliff",
+      "in": 0.5,
+      "recording": "big-cliff",
+      "firstTick": 120,
+      "view": "follow"
+    },
+    {
+      "time": 12.5,
+      "duration": 4,
+      "clip": "03-wind-lip",
+      "in": 0.5,
+      "recording": "descent",
+      "firstTick": 19080,
+      "view": "follow"
+    },
+    {
+      "time": 16.5,
+      "duration": 3.5,
+      "clip": "04-powder",
+      "in": 0.5,
+      "recording": "powder",
+      "firstTick": 360,
+      "view": "cinema"
+    },
+    {
+      "time": 20,
+      "duration": 4,
+      "clip": "05-glade",
+      "in": 0.5,
+      "recording": "descent",
+      "firstTick": 29160,
+      "view": "pov"
+    },
+    {
+      "time": 24,
+      "duration": 5,
+      "clip": "06-turns",
+      "in": 0.5,
+      "recording": "linked",
+      "firstTick": 120,
+      "view": "follow"
+    },
+    {
+      "time": 29,
+      "duration": 4,
+      "clip": "07-rollers",
+      "in": 0.5,
+      "recording": "rollers",
+      "firstTick": 240,
+      "view": "pov"
+    },
+    {
+      "time": 33,
+      "duration": 3,
+      "clip": "26-butter",
+      "in": 0,
+      "recording": "nose",
+      "firstTick": 0,
+      "view": "cinema"
+    },
+    {
+      "time": 36,
+      "duration": 5,
+      "clip": "08-backflip",
+      "in": 0,
+      "recording": "triple",
+      "firstTick": 120,
+      "view": "cinema"
+    },
+    {
+      "time": 41,
+      "duration": 4,
+      "clip": "09-spin",
+      "in": 0.5,
+      "recording": "triple",
+      "firstTick": 2760,
+      "view": "pov"
+    },
+    {
+      "time": 45,
+      "duration": 5,
+      "clip": "10-off-axis",
+      "in": 0.5,
+      "recording": "triple",
+      "firstTick": 5040,
+      "view": "follow"
+    },
+    {
+      "time": 50,
+      "duration": 3,
+      "clip": "11-rail",
+      "in": 0.5,
+      "recording": "rail",
+      "firstTick": 120,
+      "view": "cinema"
+    },
+    {
+      "time": 53,
+      "duration": 4,
+      "clip": "13-roof",
+      "in": 0.5,
+      "recording": "lodge",
+      "firstTick": 480,
+      "view": "follow"
+    },
+    {
+      "time": 57,
+      "duration": 3,
+      "clip": "14-underpass",
+      "in": 0.5,
+      "recording": "tunnel",
+      "firstTick": 240,
+      "view": "pov"
+    },
+    {
+      "time": 60,
+      "duration": 5.5,
+      "clip": "15-lake",
+      "in": 0.5,
+      "recording": "lake",
+      "firstTick": 360,
+      "view": "cinema"
+    }
+  ]
+}

@@ -1,0 +1,500 @@
+{
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "comparison": "Euclidean distance to the Node endpoint in the manifest, tick count and number of falls. Not a cross-engine state hash.",
+  "results": [
+    {
+      "id": "descent",
+      "tick": 86880,
+      "p": {
+        "x": 0.8733128146314615,
+        "y": 0.8478598636714629,
+        "z": 5626.242715945905
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0.000007805795797826325
+    },
+    {
+      "id": "triple",
+      "tick": 6480,
+      "p": {
+        "x": -82.95606494933372,
+        "y": 266.7969816397947,
+        "z": 4243.350023845434
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "jump",
+      "tick": 1440,
+      "p": {
+        "x": 0,
+        "y": -26.184744058332072,
+        "z": 63.657873560093094
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "cliff",
+      "tick": 1200,
+      "p": {
+        "x": 0,
+        "y": -27.411190439411836,
+        "z": 66.78693409360235
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "flat",
+      "tick": 1200,
+      "p": {
+        "x": 0,
+        "y": -5.027986173576093,
+        "z": 14.382256820918254
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "road",
+      "tick": 1200,
+      "p": {
+        "x": 17.741596777664626,
+        "y": 41.97677827264477,
+        "z": 5283.5781594353
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "box",
+      "tick": 1200,
+      "p": {
+        "x": 24.088000599218645,
+        "y": 372.28783182092496,
+        "z": 3825.5244135711787
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "shoreline",
+      "tick": 1680,
+      "p": {
+        "x": 25.31298416807274,
+        "y": 13.412952729584967,
+        "z": 5453.620880453943
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "keys-spin",
+      "tick": 1440,
+      "p": {
+        "x": -1.3921403753642576,
+        "y": -26.11785978831287,
+        "z": 62.835702377351424
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "keys-back",
+      "tick": 1440,
+      "p": {
+        "x": 0,
+        "y": -26.184744122169494,
+        "z": 63.65787445489895
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "tail",
+      "tick": 1200,
+      "p": {
+        "x": -32.85029174184995,
+        "y": 685.5749509248889,
+        "z": 2730.644770173806
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "wind-wall",
+      "tick": 1200,
+      "p": {
+        "x": 169.00645987674565,
+        "y": 1316.7729953394073,
+        "z": 1186.950676520717
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 3.885467021177725e-12
+    },
+    {
+      "id": "cornice",
+      "tick": 1200,
+      "p": {
+        "x": -56.01322514573123,
+        "y": 1946.96470361943,
+        "z": 140.50161650929803
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "backflip",
+      "tick": 1440,
+      "p": {
+        "x": 0,
+        "y": -26.184744538764164,
+        "z": 63.65788029429199
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "backflip-short",
+      "tick": 1680,
+      "p": {
+        "x": 0,
+        "y": -21.3963522918372,
+        "z": 50.3470830963714
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "frontflip",
+      "tick": 1440,
+      "p": {
+        "x": 0,
+        "y": -26.184744538764164,
+        "z": 63.65788029429199
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "frontflip-short",
+      "tick": 1680,
+      "p": {
+        "x": 0,
+        "y": -21.3963522918372,
+        "z": 50.3470830963714
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "spin",
+      "tick": 1440,
+      "p": {
+        "x": -0.3405519578701776,
+        "y": -26.180629679306577,
+        "z": 63.599884209798276
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "spin-short",
+      "tick": 1680,
+      "p": {
+        "x": -0.029446799997124334,
+        "y": -21.394042904461934,
+        "z": 50.343698395412204
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "offaxis",
+      "tick": 1440,
+      "p": {
+        "x": -0.3405511423716562,
+        "y": -26.180628333681017,
+        "z": 63.59986570514042
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "offaxis-short",
+      "tick": 1680,
+      "p": {
+        "x": -0.0890224517686057,
+        "y": -21.38996708639253,
+        "z": 50.337732600555526
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "switch",
+      "tick": 1440,
+      "p": {
+        "x": 0.0025516643210967568,
+        "y": -26.184742927233383,
+        "z": 63.65785802452114
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "switch-short",
+      "tick": 1680,
+      "p": {
+        "x": 0,
+        "y": -21.3963522918372,
+        "z": 50.3470830963714
+      },
+      "falls": 1,
+      "mode": "snow",
+      "landing": "crash",
+      "differenceMetres": 0
+    },
+    {
+      "id": "big-cliff",
+      "tick": 1200,
+      "p": {
+        "x": 172.36888846923546,
+        "y": 1560.2971992592072,
+        "z": 635.8326136389567
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "powder",
+      "tick": 1680,
+      "p": {
+        "x": -49.91004372352922,
+        "y": -16.639017184226066,
+        "z": 82.74384637914858
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 4.1255863693599427e-13
+    },
+    {
+      "id": "linked",
+      "tick": 1680,
+      "p": {
+        "x": 42.83389566034886,
+        "y": -10.333941437227587,
+        "z": 71.41722195727937
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "rollers",
+      "tick": 1800,
+      "p": {
+        "x": 55,
+        "y": -9.389317989857432,
+        "z": 110.72579035068253
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 5.695433295429594e-14
+    },
+    {
+      "id": "nose",
+      "tick": 960,
+      "p": {
+        "x": -32.01375638702957,
+        "y": 689.753519962402,
+        "z": 2716.3477710760817
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "rail",
+      "tick": 960,
+      "p": {
+        "x": -37.22809205579126,
+        "y": 386.1646709078507,
+        "z": 3762.1326330017864
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "lodge",
+      "tick": 1560,
+      "p": {
+        "x": -12.49073442701107,
+        "y": 54.08595551301008,
+        "z": 5159.755708336815
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 7.105427357601002e-15
+    },
+    {
+      "id": "tunnel",
+      "tick": 1080,
+      "p": {
+        "x": 0,
+        "y": 32.466285381802045,
+        "z": 5311.088327144914
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "lake",
+      "tick": 1920,
+      "p": {
+        "x": -0.6855122092087206,
+        "y": 0.8492558901704778,
+        "z": 5615.322773592474
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 2.842257677890751e-14
+    },
+    {
+      "id": "carve",
+      "tick": 1200,
+      "p": {
+        "x": 16.09382862151395,
+        "y": -2.3280139776252566,
+        "z": 49.757113376572626
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 3.552713678800501e-15
+    },
+    {
+      "id": "smear",
+      "tick": 1200,
+      "p": {
+        "x": -5.912969959259454,
+        "y": -11.687054478643946,
+        "z": 59.56393576411509
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "ice",
+      "tick": 1440,
+      "p": {
+        "x": 99.1825667363413,
+        "y": -16.95436170654363,
+        "z": 84.37275688024194
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "steps",
+      "tick": 1080,
+      "p": {
+        "x": 25.312817829694545,
+        "y": 48.733075789657114,
+        "z": 5193.352194037085
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    },
+    {
+      "id": "storm",
+      "tick": 1440,
+      "p": {
+        "x": 12.462945353270499,
+        "y": 1002.5996368647654,
+        "z": 1949.1770357041926
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "none",
+      "differenceMetres": 0
+    },
+    {
+      "id": "quarter",
+      "tick": 1200,
+      "p": {
+        "x": 89.75929402098491,
+        "y": 357.6930525975425,
+        "z": 3890.0619222399946
+      },
+      "falls": 0,
+      "mode": "snow",
+      "landing": "clean",
+      "differenceMetres": 0
+    }
+  ]
+}

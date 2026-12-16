@@ -1,0 +1,550 @@
+{
+  "rate": 48000,
+  "fps": 60,
+  "comparison": [
+    {
+      "surface": "groom",
+      "rmsDbFS": -35.17041078048686,
+      "centroidHz": 9526.170945480822,
+      "below450": 0.009227526221590687,
+      "above5000": 0.690006624227596
+    },
+    {
+      "surface": "ice",
+      "rmsDbFS": -29.181315579641705,
+      "centroidHz": 10306.85005422221,
+      "below450": 0.0023042338785459722,
+      "above5000": 0.6877223284930676
+    },
+    {
+      "surface": "powder",
+      "rmsDbFS": -36.959421622525696,
+      "centroidHz": 2209.0957686052025,
+      "below450": 0.3308370495102478,
+      "above5000": 0.11302874061384481
+    }
+  ],
+  "events": [
+    {
+      "id": "25-cliff",
+      "event": "liftoff",
+      "tick": 404,
+      "frame": 101,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "25-cliff",
+      "event": "touchdown",
+      "tick": 942,
+      "frame": 236,
+      "lagMs": 8.333333333333334,
+      "efh": 1.2598972149468683,
+      "impulseDb": -11.175071586723533
+    },
+    {
+      "id": "03-wind-lip",
+      "event": "liftoff",
+      "tick": 19400,
+      "frame": 110,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "03-wind-lip",
+      "event": "touchdown",
+      "tick": 19707,
+      "frame": 187,
+      "lagMs": 4.166666666666667,
+      "efh": 1.0861674158830859,
+      "impulseDb": -11.696451494075028
+    },
+    {
+      "id": "08-backflip",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 102,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "08-backflip",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 224,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9052889255704106,
+      "impulseDb": -12.497676840163166
+    },
+    {
+      "id": "09-spin",
+      "event": "liftoff",
+      "tick": 3020,
+      "frame": 95,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "09-spin",
+      "event": "touchdown",
+      "tick": 3552,
+      "frame": 228,
+      "lagMs": 0,
+      "efh": 1.145738332216771,
+      "impulseDb": -11.611466294410814
+    },
+    {
+      "id": "10-off-axis",
+      "event": "liftoff",
+      "tick": 5372,
+      "frame": 113,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "10-off-axis",
+      "event": "touchdown",
+      "tick": 5875,
+      "frame": 239,
+      "lagMs": 4.166666666666667,
+      "efh": 1.10968102727131,
+      "impulseDb": -11.488221767381585
+    },
+    {
+      "id": "11-rail",
+      "event": "liftoff",
+      "tick": 504,
+      "frame": 126,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "11-rail",
+      "event": "touchdown",
+      "tick": 588,
+      "frame": 147,
+      "lagMs": 0,
+      "efh": 0.5936492120606502,
+      "impulseDb": -14.380512175227944
+    },
+    {
+      "id": "12-switch",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 102,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "12-switch",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 224,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9052647965483198,
+      "impulseDb": -12.497785726428019
+    },
+    {
+      "id": "13-roof",
+      "event": "liftoff",
+      "tick": 1052,
+      "frame": 173,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "13-roof",
+      "event": "touchdown",
+      "tick": 1150,
+      "frame": 198,
+      "lagMs": 8.333333333333334,
+      "efh": 0.7360982938396169,
+      "impulseDb": -13.35531760535617
+    },
+    {
+      "id": "17-air-follow",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 102,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "17-air-follow",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 224,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9052889255704106,
+      "impulseDb": -12.497676840163166
+    },
+    {
+      "id": "18-air-pov",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 102,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "18-air-pov",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 224,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9052889255704106,
+      "impulseDb": -12.497676840163166
+    },
+    {
+      "id": "21-short",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 42,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "21-short",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 164,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9060241051890197,
+      "impulseDb": -12.606014891917834
+    },
+    {
+      "id": "23-stairs",
+      "event": "liftoff",
+      "tick": 736,
+      "frame": 154,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "23-stairs",
+      "event": "touchdown",
+      "tick": 757,
+      "frame": 160,
+      "lagMs": 12.5,
+      "efh": 0.6183807832671719,
+      "impulseDb": -14.1076385269022
+    },
+    {
+      "id": "27-wall",
+      "event": "liftoff",
+      "tick": 388,
+      "frame": 97,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "27-wall",
+      "event": "touchdown",
+      "tick": 850,
+      "frame": 213,
+      "lagMs": 8.333333333333334,
+      "efh": 0.8702045865381972,
+      "impulseDb": -12.912864700230507
+    },
+    {
+      "id": "28-frontflip",
+      "event": "liftoff",
+      "tick": 528,
+      "frame": 102,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "28-frontflip",
+      "event": "touchdown",
+      "tick": 1014,
+      "frame": 224,
+      "lagMs": 8.333333333333334,
+      "efh": 0.9052606458430228,
+      "impulseDb": -12.497804457484051
+    },
+    {
+      "id": "30-cliff-pov",
+      "event": "liftoff",
+      "tick": 404,
+      "frame": 101,
+      "changeDbAfterOneFrame": -140
+    },
+    {
+      "id": "30-cliff-pov",
+      "event": "touchdown",
+      "tick": 942,
+      "frame": 236,
+      "lagMs": 8.333333333333334,
+      "efh": 1.2598972149468683,
+      "impulseDb": -11.175071586723533
+    }
+  ],
+  "clips": [
+    {
+      "id": "01-ridge",
+      "seconds": 6,
+      "peakDbFS": -16.76646767630996,
+      "rmsDbFS": -31.139232064295083,
+      "centroidHz": 8994.12548799478,
+      "below450": 0.014681487330450433,
+      "above5000": 0.6266415959149984
+    },
+    {
+      "id": "02-north-face",
+      "seconds": 5,
+      "peakDbFS": -8.141807385318359,
+      "rmsDbFS": -24.557925869233088,
+      "centroidHz": 7806.098452079696,
+      "below450": 0.12521489185160511,
+      "above5000": 0.5341241834942719
+    },
+    {
+      "id": "25-cliff",
+      "seconds": 5,
+      "peakDbFS": -8.01175138584921,
+      "rmsDbFS": -29.796099189754443,
+      "centroidHz": 560.0639765054578,
+      "below450": 0.8234721397636167,
+      "above5000": 0.023273357436714468
+    },
+    {
+      "id": "03-wind-lip",
+      "seconds": 5,
+      "peakDbFS": -9.714500622985225,
+      "rmsDbFS": -29.301404566591195,
+      "centroidHz": 1264.9871219953577,
+      "below450": 0.6202414405457278,
+      "above5000": 0.06237570166314475
+    },
+    {
+      "id": "04-powder",
+      "seconds": 6,
+      "peakDbFS": -20.85292330148002,
+      "rmsDbFS": -35.97622364708984,
+      "centroidHz": 2050.307310519293,
+      "below450": 0.37637362851660444,
+      "above5000": 0.10409865423458957
+    },
+    {
+      "id": "05-glade",
+      "seconds": 5,
+      "peakDbFS": -8.841616518794336,
+      "rmsDbFS": -24.661109841582864,
+      "centroidHz": 7510.757649237329,
+      "below450": 0.10219607919480433,
+      "above5000": 0.52210309132023
+    },
+    {
+      "id": "06-turns",
+      "seconds": 7,
+      "peakDbFS": -16.785748911713895,
+      "rmsDbFS": -32.34219815434053,
+      "centroidHz": 8463.092230889566,
+      "below450": 0.10271633780917874,
+      "above5000": 0.6106581386082429
+    },
+    {
+      "id": "07-rollers",
+      "seconds": 7,
+      "peakDbFS": -19.798665850729417,
+      "rmsDbFS": -34.77181449073644,
+      "centroidHz": 8713.306319718598,
+      "below450": 0.08324531171125003,
+      "above5000": 0.6294938130675594
+    },
+    {
+      "id": "26-butter",
+      "seconds": 4,
+      "peakDbFS": -18.81272581641945,
+      "rmsDbFS": -33.97657621801252,
+      "centroidHz": 8925.33829304722,
+      "below450": 0.06521390955838165,
+      "above5000": 0.6454818714910638
+    },
+    {
+      "id": "08-backflip",
+      "seconds": 5,
+      "peakDbFS": -9.693857251766232,
+      "rmsDbFS": -31.28284077939182,
+      "centroidHz": 4163.4364346936745,
+      "below450": 0.5498728254089885,
+      "above5000": 0.2974011323520488
+    },
+    {
+      "id": "09-spin",
+      "seconds": 5,
+      "peakDbFS": -9.33229383989491,
+      "rmsDbFS": -30.325497165960424,
+      "centroidHz": 3961.2547449177546,
+      "below450": 0.5714865331466186,
+      "above5000": 0.28201829040267246
+    },
+    {
+      "id": "10-off-axis",
+      "seconds": 6,
+      "peakDbFS": -8.536634153301367,
+      "rmsDbFS": -30.323568216957987,
+      "centroidHz": 4198.701977869004,
+      "below450": 0.5402046339418873,
+      "above5000": 0.2996795026848476
+    },
+    {
+      "id": "11-rail",
+      "seconds": 4,
+      "peakDbFS": -12.168339503546148,
+      "rmsDbFS": -30.519503647970726,
+      "centroidHz": 4200.639412187719,
+      "below450": 0.46006938748932713,
+      "above5000": 0.28332405615371725
+    },
+    {
+      "id": "12-switch",
+      "seconds": 5,
+      "peakDbFS": -9.836529870122767,
+      "rmsDbFS": -31.141346706988756,
+      "centroidHz": 4338.46022333059,
+      "below450": 0.5325826973706501,
+      "above5000": 0.31013412220748654
+    },
+    {
+      "id": "13-roof",
+      "seconds": 5,
+      "peakDbFS": -10.102610620358679,
+      "rmsDbFS": -31.203284477508273,
+      "centroidHz": 2519.448741583757,
+      "below450": 0.5621481213571693,
+      "above5000": 0.16665897838910468
+    },
+    {
+      "id": "14-underpass",
+      "seconds": 4,
+      "peakDbFS": -16.875152511491606,
+      "rmsDbFS": -32.190153234201034,
+      "centroidHz": 5061.8326092863845,
+      "below450": 0.3111253295572212,
+      "above5000": 0.3522689876833442
+    },
+    {
+      "id": "15-lake",
+      "seconds": 7,
+      "peakDbFS": -14.016284080558059,
+      "rmsDbFS": -29.85976867841392,
+      "centroidHz": 10041.796802253708,
+      "below450": 0.01996533012311965,
+      "above5000": 0.6919725578199918
+    },
+    {
+      "id": "16-turns-pov",
+      "seconds": 7,
+      "peakDbFS": -16.424744612750807,
+      "rmsDbFS": -31.803690485293586,
+      "centroidHz": 8584.498936923177,
+      "below450": 0.09266907353225268,
+      "above5000": 0.6196716283149262
+    },
+    {
+      "id": "17-air-follow",
+      "seconds": 5,
+      "peakDbFS": -9.88333393157374,
+      "rmsDbFS": -31.165605455741957,
+      "centroidHz": 4311.483270842074,
+      "below450": 0.5353072937525036,
+      "above5000": 0.30815868763872156
+    },
+    {
+      "id": "18-air-pov",
+      "seconds": 5,
+      "peakDbFS": -9.88333393157374,
+      "rmsDbFS": -31.165605455741957,
+      "centroidHz": 4311.483270842074,
+      "below450": 0.5353072937525036,
+      "above5000": 0.30815868763872156
+    },
+    {
+      "id": "19-carve",
+      "seconds": 5,
+      "peakDbFS": -20.795645206207432,
+      "rmsDbFS": -34.19334176855662,
+      "centroidHz": 8949.870918915854,
+      "below450": 0.06252561993191862,
+      "above5000": 0.6471335391816263
+    },
+    {
+      "id": "20-smear",
+      "seconds": 5,
+      "peakDbFS": -18.948644177177908,
+      "rmsDbFS": -32.87197193634039,
+      "centroidHz": 9062.705049491093,
+      "below450": 0.051660362157699306,
+      "above5000": 0.655205691346883
+    },
+    {
+      "id": "21-short",
+      "seconds": 5,
+      "peakDbFS": -10.359623086805536,
+      "rmsDbFS": -33.40342614940214,
+      "centroidHz": 1986.7357867900807,
+      "below450": 0.7883386195945079,
+      "above5000": 0.13967570956022116
+    },
+    {
+      "id": "22-ice",
+      "seconds": 5,
+      "peakDbFS": -9.862309446122655,
+      "rmsDbFS": -26.00030796151337,
+      "centroidHz": 10150.078231044856,
+      "below450": 0.014803607535789551,
+      "above5000": 0.6757350522261664
+    },
+    {
+      "id": "23-stairs",
+      "seconds": 4,
+      "peakDbFS": -9.065825590117386,
+      "rmsDbFS": -31.326264183613315,
+      "centroidHz": 2241.347645303253,
+      "below450": 0.6018389085997226,
+      "above5000": 0.14670808548031244
+    },
+    {
+      "id": "24-storm",
+      "seconds": 5,
+      "peakDbFS": -12.827126268585896,
+      "rmsDbFS": -28.88229382076213,
+      "centroidHz": 5323.622805862048,
+      "below450": 0.24643896403759846,
+      "above5000": 0.3637210392476798
+    },
+    {
+      "id": "27-wall",
+      "seconds": 5,
+      "peakDbFS": -9.94566210900124,
+      "rmsDbFS": -31.832830952736767,
+      "centroidHz": 4555.120490949242,
+      "below450": 0.5229438733752984,
+      "above5000": 0.32758028978253206
+    },
+    {
+      "id": "28-frontflip",
+      "seconds": 5,
+      "peakDbFS": -9.883346339980113,
+      "rmsDbFS": -31.165713957464845,
+      "centroidHz": 4311.529739703058,
+      "below450": 0.5353029271409634,
+      "above5000": 0.30816210982077674
+    },
+    {
+      "id": "29-powder-pov",
+      "seconds": 6,
+      "peakDbFS": -19.639480220561264,
+      "rmsDbFS": -35.314817913483616,
+      "centroidHz": 2078.417385140072,
+      "below450": 0.36987845657311885,
+      "above5000": 0.10573233390362967
+    },
+    {
+      "id": "30-cliff-pov",
+      "seconds": 5,
+      "peakDbFS": -8.010818629793778,
+      "rmsDbFS": -29.796076265879442,
+      "centroidHz": 560.0601944934463,
+      "below450": 0.8234773738761052,
+      "above5000": 0.023273432582703046
+    }
+  ],
+  "channelDeltas": 15167940,
+  "peakDbFS": -8.010818629793778,
+  "clipped": 0,
+  "dropouts": 0,
+  "largeSteps": 0,
+  "frameBoundaryDeltaRatio": 1.0283316868797345,
+  "hissLoad": 0.9544576096466184,
+  "windSpeedCurve": 0.9679533486650204,
+  "thumpNormalSpeed": 0.9952796666528965
+}
