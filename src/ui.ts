@@ -8,6 +8,7 @@ const descriptions: Record<string, string> = {
   fov: 'Follow field of view (°)', povFov: 'POV field of view (°)', steady: 'Steady POV in flight',
   reflex: 'Reflexes · raw to generous', hour: 'Sun · hour', standingCdA: 'Upright drag area (m²)', tuckCdA: 'Tuck drag area (m²)',
   scale: 'Resolution scale', autoScale: 'Adaptive resolution', maxEdge: 'Maximum edge (°)',
+  score: 'Generative score · off at zero', drift: 'Snow drift (m/s)', headDip: 'POV downward angle (°)',
 }
 const panelNames: Record<string, string> = { help: 'Controls', settings: 'Settings', map: 'Choose a line' }
 type TuningGroup = keyof Settings
@@ -26,7 +27,7 @@ export class UI {
     for (const element of document.querySelectorAll<HTMLButtonElement>('button[data-action]')) {
       element.onclick = () => { element.blur(); action(element.dataset.action!) }
     }
-    const first = ['camera', 'body', 'controls', 'view', 'sound', 'ski', 'flight']
+    const first = ['camera', 'body', 'controls', 'view', 'weather', 'sound', 'ski', 'response', 'flight']
     for (const key of [...first, ...Object.keys(ranges).filter(key => !first.includes(key))]) {
       this.group.add(new Option(human(key), key))
     }

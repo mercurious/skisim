@@ -62,6 +62,7 @@ async function main() {
       if (ui.panel && ui.panel !== 'settings') return
       unlock(); waiting = paused = false
     } else if (key === 'camera') camera.lens = camera.lens === 'follow' ? 'pov' : 'follow'
+    else if (key === 'cinema') camera.lens = camera.lens === 'cinema' ? 'overhead' : camera.lens === 'overhead' ? 'follow' : 'cinema'
     else if (key === 'drop' || key.startsWith('line:')) {
       if (key.startsWith('line:')) { name = key.slice(5); route = line(name, seed) }
       ui.toggle(''); reset(); unlock()
@@ -91,6 +92,7 @@ async function main() {
     ui.start(waiting, paused)
   }
   function step(u: Intent, rewind: boolean) {
+    if (rewinding && !rewind && run.replaying) { run.replaying = false; pilot = false }
     if (pilot && !run.replaying && !rewind) u = route.steer(run.state, c, automatic)
     if (!manual && !rewind) cameraHistory[run.state.tick % run.historyTicks] = camera.snapshot()
     const s = run.advance(u, rewind)
@@ -129,7 +131,7 @@ async function main() {
     } else input.poll(c)
     if (dirty) render()
     const { near, side } = nearby(route.terrain, run.state)
-    audio.update(cue(run.state, c, near, side), playing() && !rewinding)
+    audio.update(cue(run.state, c, near, side, renderer.lastView), playing() && !rewinding)
     ui.update(run.state, now, gpu.timer.average, canvas)
     if (!muted) ui.status(rewinding ? 'Rewinding' : run.ended ? 'Replay complete' : run.replaying ? 'Replay' : pilot ? 'Pilot' : '')
     requestAnimationFrame(frame)
@@ -161,7 +163,7 @@ async function main() {
       readback: (type?: string, quality?: number) => renderer.readback(type, quality),
       sample() {
         const s = run.state, { near, side } = nearby(route.terrain, s)
-        return { s, view: renderer.lastView, cue: cue(s, c, near, side) }
+        return { s, view: renderer.lastView, cue: cue(s, c, near, side, renderer.lastView) }
       },
       record() { samples.length = 0; gpu.timer.onSample = ms => samples.push(ms) },
       samples, flush: () => gpu.timer.flush(), config: c,

@@ -4,7 +4,8 @@ import { HZ } from '../src/config.ts'
 import { neutral } from '../src/control.ts'
 import { pilot } from '../src/pilot.ts'
 import { Clock, Session } from '../src/session.ts'
-import { range } from '../src/terrain.ts'
+import { range, slope } from '../src/terrain.ts'
+import { Simulation } from '../src/sim.ts'
 import { linked, powder, roller, terminal, turn } from './range.ts'
 
 test('a minute of measured pilot inputs replays identically at dissimilar display cadences', () => {
@@ -59,6 +60,27 @@ test('pumping beats passive gliding and a constant tuck; flex absorbs the same r
   assert.ok(pump.exit > passive.exit + .5 && pump.exit > tuck.exit + .1)
   for (const run of [passive, pump, flex, tuck]) assert.ok(run.z >= 125)
   assert.ok(passive.air > .15 && flex.air === 0 && flex.compression < passive.compression)
+})
+
+test('a traverse that runs uphill reverses into switch without reversing the skis', () => {
+  const run = new Simulation(slope(16), { x: 0, z: 0, speed: 4, yaw: Math.PI })
+  const u = neutral()
+  for (let i = 0; i < 4 * HZ; i++) run.step(u)
+  assert.ok(run.s.switch && run.s.vel.z > 4 && run.s.frame.f.z < -.91)
+})
+
+test('the shoulders can slew a flat ski around a loaded shovel or tail', () => {
+  for (const fore of [-1, 1]) {
+    const sim = new Simulation(slope(6), { x: 0, z: 0, speed: 13 })
+    const u = { ...neutral(), fore, twist: .9 }
+    let lift = 0, pivot = 0
+    for (let i = 0; i < HZ; i++) {
+      const s = sim.step(u)
+      lift = Math.max(lift, s.wheelie * fore)
+      pivot = Math.max(pivot, Math.abs(s.butter))
+    }
+    assert.ok(lift > .9 && pivot > Math.PI * .75)
+  }
 })
 
 test('powder: speed produces planing and the bank sets up later than on the piste', t => {

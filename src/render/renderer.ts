@@ -50,6 +50,7 @@ export class Renderer {
   private sky: GPURenderPipeline
   private post: GPURenderPipeline
   private plume: GPURenderPipeline
+  private flakes: GPURenderPipeline
   private image?: GPUTexture
   private postGroup?: GPUBindGroup
   private depth?: GPUTexture
@@ -98,10 +99,12 @@ export class Renderer {
     this.sky = d.createRenderPipeline({ label: 'Sky', layout, vertex: { module: program, entryPoint: 'full' },
       depthStencil: { ...depthStencil, depthCompare: 'greater-equal', depthWriteEnabled: false },
       fragment: { module: program, entryPoint: 'sky', targets: [{ format: colorFormat }] } })
-    this.plume = d.createRenderPipeline({ label: 'Suspended crystals', layout, vertex, depthStencil: { ...depthStencil, depthWriteEnabled: false },
+    const cloud = { layout, depthStencil: { ...depthStencil, depthWriteEnabled: false },
       fragment: { module: program, entryPoint: 'particles', targets: [{ format: colorFormat, blend: {
         color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' },
-      } }] } })
+      } }] } } satisfies Omit<GPURenderPipelineDescriptor, 'vertex'>
+    this.plume = d.createRenderPipeline({ label: 'Suspended crystals', vertex, ...cloud })
+    this.flakes = d.createRenderPipeline({ label: 'Spindrift', vertex: { module: program, entryPoint: 'flurry' }, ...cloud })
     this.post = d.createRenderPipeline({ label: 'Lens response', layout: 'auto', vertex: { module: grade, entryPoint: 'full' },
       fragment: { module: grade, entryPoint: 'grade', targets: [{ format: gpu.format }] } })
     this.sampler = d.createSampler({ minFilter: 'linear', magFilter: 'linear' })
@@ -193,7 +196,7 @@ export class Renderer {
     vec(16, l, clamp(1.45 - 1.7 * l.y)); vec(20, lightCenter, c.view.haze)
     vec(24, x, halfShadow); vec(28, y, c.view.shadows)
     data.set([c.view.glitter, c.view.detail, 1 / w, 1 / h, s.p.x, s.ground, s.p.z, s.mode === 'air' ? 0 : 1], 32)
-    data[43] = imprintSpan
+    data.set([c.weather.overcast, c.weather.snowfall, c.weather.drift, imprintSpan], 40)
     d.queue.writeBuffer(this.uniform, 0, data)
     const encoder = d.createCommandEncoder()
     if (c.view.shadows) {
@@ -214,6 +217,8 @@ export class Renderer {
     main.setPipeline(this.foliage); this.forest.draw(main, false)
     main.setPipeline(this.sky); main.draw(3)
     main.setPipeline(this.plume); this.spray.draw(main)
+    const flakes = Math.floor(c.weather.snowfall * 8270 + (s.snow === 'powder' ? 380 : 176))
+    main.setPipeline(this.flakes); main.draw(6, flakes)
     main.end()
     const post = encoder.beginRenderPass({ label: 'Post', timestampWrites: timer.stamp(false),
       colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' }] })

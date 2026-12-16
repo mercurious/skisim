@@ -83,12 +83,26 @@ export class Camera {
       const eye = add(s.p, v(0, 56, -15))
       return { eye, f: v(0, -1, 0), r: v(1), u: v(0, 0, 1), fov: 62, blur: 0 }
     }
+    if (this.lens === 'cinema') {
+      const phase = s.tick * DT * .41 + .07
+      const angle = cfg.orbit * Math.sin(phase)
+      const distance = cfg.boom + .86 * this.lift + .43 * Math.cos(phase * .51)
+      const side = rotate(forward, up, angle)
+      const focus = v(s.p.x, this.eyeY - .024, s.p.z)
+      const eye = mad(mad(focus, side, -distance), up, 1.11 + Math.cos(phase * .81) * .65)
+      clearSight(world, focus, eye)
+      world.works?.lens(eye, s.p)
+      const aim = unit(sub(mad(focus, forward, .73), eye))
+      const r = unit(cross(UP, aim))
+      const f = rotate(aim, r, -3.4 * DEG)
+      return { eye, f, r, u: cross(f, r), fov: cfg.replayFov + extra, blur: blur * .43 }
+    }
     if (this.lens === 'pov') {
       const body = this.headFrame
       const eye = mad(mad(head, body.f, -.058), body.u, this.elevation * .45)
       eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
       world.works?.lens(eye, s.p)
-      const gaze = rotate(body.f, body.r, (25 - 7 * this.lift - this.fov * .17) * DEG)
+      const gaze = rotate(body.f, body.r, (cfg.headDip - 7 * this.lift - this.fov * .17) * DEG)
       const r = rotate(body.r, gaze, this.bank)
       fov = cfg.povFov + this.fov + extra
       return { eye, r, f: gaze, u: cross(gaze, r), fov, blur }

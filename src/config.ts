@@ -1,10 +1,10 @@
 // Each tuple is [initial, minimum, maximum, step]. Used both headless and by the live editor.
 type Ranges = Record<string, readonly [number, number, number, number]>
-function snow(glide: number, grip: number, response: number, sink: number, cushion: number, rough: number, cut: number): Ranges {
+function snow(glide: number, grip: number, response: number, sink: number, cushion: number, rough: number, cut: number) {
   return {
     glide: [glide, 0, 1.5, .001], grip: [grip, 0, 4, .01], response: [response, .01, 1, .005],
-    sink: [sink, 0, .75, .01], cushion: [cushion, .2, 4, .01], rough: [rough, 0, 1, .01], cut: [cut, 0, 1.2, .01],
-  }
+    sink: [sink, 0, .75, .001], cushion: [cushion, .2, 4, .01], rough: [rough, 0, 1, .01], cut: [cut, 0, 1.2, .01],
+  } satisfies Ranges
 }
 export const surfaces = {
   groom: snow(.034, 2.2, .065, .008, 1, .02, 1),
@@ -41,6 +41,14 @@ export const ranges = {
     flexStiffness: [50000, 15000, 120000, 100], rebound: [.73, 0, 1, .01],
     planeSpeed: [8.7, 4, 22, .1], crossover: [.086, 0, .18, .001], stance: [.395, .28, .65, .005],
   },
+  response: {
+    hips: [.089, .025, .26, .001], shoulders: [.11, .025, .35, .001], pitch: [.09, .02, .32, .001],
+    legs: [.045, .01, .2, .001], pushRate: [.029, .01, .2, .001], lean: [.121, .035, .32, .001],
+    loadSplit: [.36, .1, .49, .01], edgeBite: [.735, .31, .97, .005], floatGrip: [.22, .05, .61, .01],
+    gripWarning: [.81, .48, 1, .01], fullSkid: [1.56, 1.12, 3, .01], tailWash: [.22, 0, .48, .01],
+    springTime: [.063, .015, .24, .001], spinPivot: [3.2, .5, 7, .1], sinkTime: [.15, .03, .55, .005],
+    maxLegForce: [6.5, 3, 10, .1], bottomOut: [.36, .24, .54, .01],
+  },
   flight: {
     pitchInertia: [16.2, 7, 34, .1], yawInertia: [6.6, 3, 16, .1], flipRatio: [2.04, 1, 2.9, .01],
     spinRatio: [1.78, 1, 2.8, .01], lever: [.164, .05, .36, .001], throwLever: [.141, .02, .31, .001],
@@ -61,10 +69,15 @@ export const ranges = {
     bank: [.21, 0, .82, .01], sink: [.19, 0, .55, .01], float: [.215, 0, .65, .01],
     blur: [.28, 0, 1, .01], steady: [0, 0, 1, 1], distance: [4.15, 1.95, 8, .05],
     height: [1.33, .45, 2.6, .01], turnLag: [.19, .03, .65, .005], headSpeed: [440, 145, 720, 5],
+    orbit: [1.18, 0, 2.7, .01], boom: [7.3, 4, 15, .1], replayFov: [46, 30, 79, .5], headDip: [25, 8, 40, .5],
   },
   sound: {
     master: [.77, 0, 1.4, .01], wind: [.7, 0, 1.5, .01], skis: [1, 0, 2, .01],
-    thump: [.83, 0, 1.7, .01], pass: [.81, 0, 1.6, .01],
+    thump: [.83, 0, 1.7, .01], pass: [.81, 0, 1.6, .01], score: [0, 0, 1, .01],
+    spread: [1, 0, 1.3, .01], windRise: [2.14, 1, 3.6, .01], windReference: [28, 15, 45, .5],
+  },
+  weather: {
+    overcast: [0, 0, 1, .01], snowfall: [0, 0, 1, .01], drift: [1.8, -9, 9, .1],
   },
   view: {
     hour: [16.45, 7, 17.8, .05], haze: [.93, .1, 3, .01], glitter: [.66, 0, 2, .01],

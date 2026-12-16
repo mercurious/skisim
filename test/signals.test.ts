@@ -49,6 +49,19 @@ test('takeoff mutes contact in one frame, wind stays, and impact scales with equ
   assert.ok(muted.ski < ground.ski * .00001 && muted.wind > 0 && wind.wind > 4 * ground.wind)
   assert.ok(hard.impact > 4 * light.impact && hard.peak < 1)
 })
+test('generative modes need both opt-in and a physical excitation; no sound at rest with wind down', () => {
+  const l = new Float32Array(12000), r = new Float32Array(l.length)
+  const silent = { ...reference, wind: 0, contact: 0, speed: 0, windRise: 1.4 }
+  const dsp = new Synth()
+  dsp.render(silent, l, r)
+  assert.ok(l.every(x => x === 0))
+  dsp.render({ ...silent, score: .8 }, l, r)
+  assert.ok(l.every(x => x === 0))
+  dsp.render({ ...silent, score: .8, tick: 170, speed: 14, balance: .6 }, l, r)
+  assert.ok(l.some(x => Math.abs(x) > .01) && l.every(x => Math.abs(x) < 1))
+  assert.ok(l.some((x, i) => Math.abs(x - r[i]) > .002))
+})
+
 test('tap, held input and reversal stay graded; vibration warns of low grip', () => {
   const cfg = defaults(), target = { ...neutral(), edge: 1, flex: 1 }, keys = neutral()
   for (let i = 0; i < HZ / 12; i++) shape(keys, target, cfg.controls)

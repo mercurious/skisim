@@ -1,5 +1,7 @@
 import { materials, type Settings, type Surface } from './config.ts'
-import { clamp, random, TAU } from './math.ts'
+import { clamp, dot, random, sub, TAU } from './math.ts'
+import type { View } from './camera.ts'
+import { Resonator } from './score.ts'
 import type { State } from './sim.ts'
 
 // Band edges (Hz), acoustic gain, periodic bite and soft-snow rush.
@@ -16,13 +18,16 @@ export interface Cue {
   speed: number, surface: number, left: number, right: number, slip: number, chat: number, edge: number,
   air: boolean, impact: number, contact: number, wind: number, master: number, pan: number,
   near: number, side: number, flex: number, thump: number, pass: number, tick: number
+  score: number, balance: number, spread: number, windRise: number, windReference: number
 }
-export function cue(s: State, c: Settings, near = 0, side = 0, pan = 0): Cue {
-  const { skis, wind, master, thump, pass } = c.sound
+export function cue(s: State, c: Settings, near = 0, side = 0, view?: View): Cue {
+  const { skis, wind, master, thump, pass, score, windRise, windReference } = c.sound
+  const pan = view ? clamp(dot(sub(s.p, view.eye), view.r) * .54, -.78, .78) : 0
+  const spread = c.sound.spread * (view ? dot(view.r, s.frame.r) : 1)
   return { speed: s.speed, surface: materials.indexOf(s.snow), left: s.leftLoad, right: s.rightLoad,
     slip: Math.abs(s.slip), chat: s.chatter, edge: Math.abs(s.edge), air: s.mode === 'air',
     impact: s.impactTick, contact: skis, wind, master, pan, near, side, flex: s.flex,
-    thump: Math.sqrt(s.efh) * thump, pass, tick: s.tick }
+    thump: Math.sqrt(s.efh) * thump, pass, tick: s.tick, score, balance: s.lean, spread, windRise, windReference }
 }
 const clampAudio = (a: number) => a / Math.sqrt(1 + a * a)
 
@@ -39,6 +44,7 @@ export function levels(): Levels { return { ski: 0, wind: 0, impact: 0, pass: 0,
 export class Synth {
   private left = new Channel(12380)
   private right = new Channel(8023)
+  private score?: Resonator
   private tick = -1
   private wave = 0
   private envelope = 0
@@ -88,7 +94,10 @@ export class Synth {
     const f1 = 1 - Math.exp(-TAU * lo / this.rate), f2 = 1 - Math.exp(-TAU * hi / this.rate)
     const friction = .12 * c.contact * Math.min(1.45, Math.sqrt(c.speed / 14)) * (1 + .115 * Math.min(5, c.slip) + c.edge * .18)
     const l = c.air ? 0 : friction * Math.sqrt(clamp(c.left, 0, 2.8)), r = c.air ? 0 : friction * Math.sqrt(clamp(c.right, 0, 2.8))
-    const air = c.wind * (.012 + .59 * Math.min(2.8, (c.speed / 28) ** 2.14)) * (1 - .22 * c.flex)
+    const air = c.wind * (.012 + .59 * Math.min(2.8, (c.speed / c.windReference) ** c.windRise)) * (1 - .22 * c.flex)
+    if (c.score > 0) this.score ??= new Resonator(this.rate)
+    this.score?.follow(c)
+    const close = .65 + .28 * c.spread, far = .65 - .28 * c.spread
     const pass = c.pass * c.near * .34 * Math.min(1.7, c.speed / 18)
     const dt = TAU / this.rate, a = this.left, b = this.right
     if (c.impact !== this.tick) {
@@ -111,14 +120,15 @@ export class Synth {
       const gl = this.channel(a, l, pass * (1 - c.side * .82), this.f2, this.f1)
       const gr = this.channel(b, r, pass * (1 + c.side * .82), this.f2, this.f1)
       const modulation = this.gain * (1 + this.rasp * this.tremolo)
-      const skiL = (a.detail * .93 + b.detail * .37) * modulation * (1 - c.pan * .55)
-      const skiR = (b.detail * .93 + a.detail * .37) * modulation * (1 + c.pan * .55)
+      const skiL = (a.detail * close + b.detail * far) * modulation * (1 - c.pan * .55)
+      const skiR = (b.detail * close + a.detail * far) * modulation * (1 + c.pan * .55)
       const windL = (a.howl + .24 * b.howl) * this.air, windR = (b.howl + .24 * a.howl) * this.air
       this.wave += dt * (52 + 51 * this.slap)
       const hit = this.envelope * Math.sin(this.wave) + this.slap * (a.grain + b.grain)
       this.envelope *= this.decay; this.slap *= this.sharp
-      const x = left[i] = clampAudio((skiL + windL + gl + hit) * this.master)
-      const y = right[i] = clampAudio((skiR + windR + gr + hit) * this.master)
+      this.score?.advance(c.score)
+      const x = left[i] = clampAudio((skiL + windL + gl + hit + (this.score?.l ?? 0)) * this.master)
+      const y = right[i] = clampAudio((skiR + windR + gr + hit + (this.score?.r ?? 0)) * this.master)
       if (trace) {
         trace.ski += .5 * (skiL * skiL + skiR * skiR)
         trace.wind += .5 * (windL * windL + windR * windR)

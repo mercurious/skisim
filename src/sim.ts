@@ -56,15 +56,15 @@ export class Simulation {
     s.tick++
     const prevEdge = s.edge
     s.edge = approach(s.edge, input.edge * DEG * k.maxEdge, DT, snow.response)
-    s.fore = approach(s.fore, input.fore, DT, .089)
+    s.fore = approach(s.fore, input.fore, DT, c.response.hips)
     const twist = s.twist, pitch = s.pitch
-    s.twist = approach(twist, input.twist, DT, .11)
-    s.pitch = approach(pitch, input.pitch, DT, .09)
+    s.twist = approach(twist, input.twist, DT, c.response.shoulders)
+    s.pitch = approach(pitch, input.pitch, DT, c.response.pitch)
     s.twistRate = (s.twist - twist) / DT
     s.pitchRate = (s.pitch - pitch) / DT
     const old = s.flex
-    s.flex = approach(old, input.flex, DT, .045)
-    s.flexRate = approach(s.flexRate, (s.flex - old) / DT, DT, .029)
+    s.flex = approach(old, input.flex, DT, c.response.legs)
+    s.flexRate = approach(s.flexRate, (s.flex - old) / DT, DT, c.response.pushRate)
     const releasing = Math.max(0, -s.flexRate)
     s.stroke = approach(s.stroke, releasing, DT, releasing > s.stroke ? .016 : .12)
     const rolling = (Math.abs(prevEdge) - Math.abs(s.edge)) / DT
@@ -91,7 +91,7 @@ export class Simulation {
     // the boot. Old trenches alter support without recursively cutting deeper.
     const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
     const crater = clamp(s.thump, 0, 2) * Math.min(.145, c[hit.kind].sink * .63)
-    s.sink = hit.platform >= 0 ? 0 : approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : .15)
+    s.sink = hit.platform >= 0 ? 0 : approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : c.response.sinkTime)
     s.height = s.p.y - hit.h + s.sink
     s.normalSpeed = dot(s.vel, hit.n)
     if (s.mode === 'snow') {
@@ -131,7 +131,12 @@ export class Simulation {
     const vn = dot(s.vel, n)
     const vt = mad(s.vel, n, -vn)
     const speed = length(vt)
-    const f = speed > .08 ? mul(vt, 1 / speed) : unit(plane(s.course, n))
+    let f = speed > .08 ? mul(vt, 1 / speed) : unit(plane(s.course, n))
+    // At the top of a traverse gravity may reverse travel. The tips must stay
+    // where they were: reverse the running basis, not the physical skis.
+    if (speed < .034 && g * f.y > gN * snow.glide && Math.abs(s.twist) < .2) {
+      f = mul(f, -1); s.switch = !s.switch
+    }
     const r = cross(n, f)
     const flex = clamp(s.flex)
     const rough = snow.rough * (.58 * Math.sin(7 * s.p.z + 3 * s.p.x) + .42 * Math.sin(12.7 * s.p.x - 3.3 * s.p.z))
@@ -146,16 +151,16 @@ export class Simulation {
     const spring = (rest - s.height) * n.y * b.stiffness * compliance
     const damping = -vn * b.damping * Math.sqrt(compliance)
     const drive = b.push * Math.max(0, Math.min(9, -s.flexRate - b.pumpRate))
-    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, 0, g * 6.5)
+    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, 0, g * c.response.maxLegForce)
     const support = N / g
     const edge = Math.abs(s.edge), sign = Math.sign(s.edge)
-    const engaged = smooth(.02, .735, edge)
+    const engaged = smooth(.02, c.response.edgeBite, edge)
     const pressure = smooth(.03, .72, support)
     const tip = s.fore * (s.switch ? -1 : 1)
     const nose = smooth(.69, .98, Math.abs(tip)) * (1 - smooth(.045, .32, edge))
     s.wheelie = approach(s.wheelie, nose * Math.sign(tip), DT, .12)
     const buttering = nose * smooth(.24, .81, Math.abs(s.twist))
-    if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (3.2 + speed * .14))
+    if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (c.response.spinPivot + speed * .14))
     else {
       if (Math.abs(s.butter) > PI / 2) { s.butter = wrap(s.butter + PI); s.switch = !s.switch }
       s.butter = approach(s.butter, 0, DT, .15)
@@ -165,20 +170,20 @@ export class Simulation {
     // ski cannot hold the ideal arc and its angle of attack builds progressively.
     const curvature = sign * engaged * snow.cut * pressure * (1 + k.tipBite * tip) / (k.sidecut * Math.cos(edge))
     const gSide = -g * r.y
-    const edgeLock = mix(.22, 1, engaged) * pressure * snow.cut
+    const edgeLock = mix(c.response.floatGrip, 1, engaged) * pressure * snow.cut
     const target = speed * speed * curvature - gSide * edgeLock
     const balance = Math.tan(edge) + k.angulation + .2 * (1 - engaged)
     const yieldLimit = snow.grip * (.39 + .61 * Math.sin(edge)) * (1 + .11 * rough)
     const capacity = Math.min(balance, yieldLimit) * N * (1 - .27 * Math.max(0, -tip) ** 2)
     const ratio = Math.abs(target) / Math.max(.1, capacity)
-    const shear = smooth(.992, 1.56, ratio) * pressure
-    const scrape = smooth(.81, 1.18, ratio) * pressure
+    const shear = smooth(.992, c.response.fullSkid, ratio) * pressure
+    const scrape = smooth(c.response.gripWarning, 1.18, ratio) * pressure
     s.yield = approach(s.yield, shear, DT, .063)
     s.chatter = approach(s.chatter, scrape * (1 - .45 * shear) + .17 * Math.abs(rough), DT, .025)
     const chatter = Math.sin(s.tick * DT * TAU * k.chatter) * s.chatter * (.021 + snow.rough * .09)
     const rail = capacity < .01 ? 0 : target / Math.pow(1 + Math.pow(ratio, k.gripKnee), 1 / k.gripKnee)
     const drift = Math.sign(target) * k.driftAngle * DEG * (s.yield * (1 + .4 * Math.max(0, ratio - 1) / Math.max(1, ratio)) + .041 * scrape)
-    const washed = sign * .22 * Math.max(0, -tip) ** 3 * engaged
+    const washed = sign * c.response.tailWash * Math.max(0, -tip) ** 3 * engaged
     const steer = s.twist * Math.abs(s.twist) * (1 - nose)
     const pivot = steer * k.pivot * DEG
     s.attack = approach(s.attack, clamp(pivot + drift + washed, -1.55, 1.55), DT, k.pivotTime * (.75 + snow.response * 3))
@@ -193,18 +198,18 @@ export class Simulation {
     s.pressure = support
     s.lateral = lateral
     torque(s, c, f)
-    const bias = .36 * Math.tanh(lateral / (.65 * g))
+    const bias = c.response.loadSplit * Math.tanh(lateral / (.65 * g))
     s.leftLoad = load * (.5 + bias)
     s.rightLoad = load - s.leftLoad
     s.leftEdge = s.edge * (.942 + .058 * Math.sign(s.edge))
     s.rightEdge = s.edge * (.942 - .058 * Math.sign(s.edge))
     const inclination = Math.atan2(lateral, Math.max(.46 * g, N))
-    s.lean = approach(s.lean, clamp(inclination, -1.09, 1.09), DT, .121)
+    s.lean = approach(s.lean, clamp(inclination, -1.09, 1.09), DT, c.response.lean)
 
     // Bend stores joules paid for by forward work. Only the recoverable fraction
     // returns on release; the rest stays in the snow.
     const flexForce = b.mass * load * g * (.5 + .5 * engaged)
-    const bend = approach(s.bend, flexForce / k.flexStiffness, DT, .063)
+    const bend = approach(s.bend, flexForce / k.flexStiffness, DT, c.response.springTime)
     const elastic = .5 * k.flexStiffness * bend * bend
     const cost = (elastic - s.elastic) / (b.mass * DT)
     s.bend = bend
@@ -226,9 +231,9 @@ export class Simulation {
     s.p = mad(s.p, add(s.vel, newV), DT * .5)
     s.vel = newV
     // Hard anatomical bottom-out. An impact must dissipate, never reflect.
-    if (normal < 0 && s.height < .36) {
+    if (normal < 0 && s.height < c.response.bottomOut) {
       s.vel = plane(newV, n)
-      s.p.y += .36 - s.height
+      s.p.y += c.response.bottomOut - s.height
     }
   }
 

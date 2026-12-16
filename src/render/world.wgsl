@@ -309,6 +309,28 @@ fn iceCrack(p:vec2f) -> f32 {
   color /= 1.+max(0.,hi-.934)*.72;
   return vec4f(haze(color,ray,dist),1.);
 }
+fn randomParticle(i:u32) -> vec3f {
+  var a = vec3u(i, i*92381u+17u, i*4409u+43u);
+  a = ((a >> vec3u(16u)) ^ a)*0x7feb352du;
+  a = ((a >> vec3u(15u)) ^ a)*0x846ca68bu;
+  return vec3f((a >> vec3u(16u)) ^ a)*2.3283064e-10;
+}
+@vertex fn flurry(@builtin(vertex_index) index:u32, @builtin(instance_index) particle:u32) -> Fragment {
+  let pos = randomParticle(particle+733u);
+  let q = randomParticle(particle+29u);
+  let wind = vec3f(g.weather.z*(.64+.45*q.x), -(.78+1.4*q.y), .23+q.x*.46);
+  let extent = 24.;
+  let local = (fract(pos + (wind*g.up.w-g.eye.xyz)/extent + .5)-.5)*extent;
+  let dist = length(local);
+  let center = g.eye.xyz+local;
+  let size = (.006+.017*q.z)*(.49+g.weather.y);
+  let id = array<u32,6>(0,1,3,3,2,0)[index];
+  let quad = vec2f(f32(id & 1u),f32(id >> 1u))*2.-1.;
+  let p = center + size*(g.right.xyz*quad.x+g.up.xyz*quad.y*1.18);
+  let fade = (1.-smoothstep(7.,11.9,dist))*smoothstep(.16,.84,dist);
+  let opacity = fade*(.47+.43*max(q.x,g.weather.y));
+  return Fragment(viewPoint(p),p,vec3f(quad,opacity),vec3f(1.054,1.075,1.15),-7.);
+}
 @fragment fn particles(i: Fragment) -> @location(0) vec4f {
   let r2 = dot(i.normal.xy,i.normal.xy);
   let a = max(0.,1.-r2);
