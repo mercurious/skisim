@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172535">
+  <title>Fall Line · Freeride</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="slope" aria-label="Fall Line ski simulator. Press Enter to ski, H for controls." tabindex="0"></canvas>
+  <div id="notice" role="status">Preparing snow…</div>
+  <nav id="cue" aria-label="Ski controls" hidden>
+    <button data-action="go" id="go"><svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path fill="currentColor" d="M2 1 14 8 2 15Z"/></svg><span>Drop in</span><kbd>Enter</kbd></button>
+    <button data-action="help">Controls <kbd>H</kbd></button>
+    <button data-action="map">Lines <kbd>M</kbd></button>
+    <button data-action="settings">Settings <kbd>G</kbd></button>
+  </nav>
+  <div id="status" role="status" hidden></div>
+  <aside id="telemetry" hidden><h2>Telemetry</h2><dl></dl><button data-action="settings">Tune <kbd>G</kbd></button></aside>
+  <aside id="panel" hidden aria-labelledby="title">
+    <header><h1 id="title"></h1><button id="close" data-action="close" aria-label="Close panel"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15M3 15 15 3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></header>
+    <section id="help" hidden>
+      <p>Tip the skis to turn. Roll through flat to change edges. Hold space to get low, then release as the ground rises.</p>
+      <dl>
+        <dt>Edge left / right</dt><dd>A / D</dd><dt>Tips / tails</dt><dd>W / S</dd>
+        <dt>Turn shoulders</dt><dd>Left / Right</dd><dt>Throw shoulders</dt><dd>Up / Down</dd>
+        <dt>Flex / extend</dt><dd>Space / release</dd><dt>Reach with hands</dt><dd>Q / E</dd>
+        <dt>Rewind</dt><dd>Hold Z</dd><dt>Change view</dt><dd>C</dd>
+        <dt>Drop again</dt><dd>R</dd><dt>Pause</dt><dd>P</dd><dt>Choose line</dt><dd>M</dd>
+        <dt>Replay / pilot</dt><dd>L / B</dd><dt>Settings / telemetry</dt><dd>G / T</dd>
+        <dt>Fullscreen</dt><dd>F</dd>
+      </dl>
+      <h2>Trackpad</h2><p>Drag on the snow for the shoulders. Press O to lock the pointer for continuous movement, Esc to release.</p>
+      <h2>Gamepad</h2><p>Left stick for hips, right stick for shoulders. Squeeze RT to flex, release to push. Bumpers reach for skis. X rewinds, B changes view and Y starts again.</p>
+    </section>
+    <section id="settings" hidden><label class="select">Tune <select id="group"></select></label><div id="values"></div><button id="reset">Restore group defaults</button></section>
+    <section id="map" hidden><div id="lines"></div></section>
+  </aside>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

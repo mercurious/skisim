@@ -1,0 +1,89 @@
+import { DT, type Settings } from './config.ts';
+import { DEG, UP, add, angleMix, approach, basis, blend, clamp, cross, decay, direction, heading, mad, mix, mul, rotate, smooth, sub, unit, v, type Basis, type Vec } from './math.ts';
+import type { State } from './sim.ts';
+import type { Terrain } from './terrain.ts';
+
+export type Lens = 'follow' | 'pov' | 'overhead' | 'cinema'
+export interface View extends Basis { eye: Vec, fov: number, blur: number }
+
+function clearSight(t: Terrain, from: Vec, to: Vec) {
+  // Lift only the boom endpoint. Check the entire segment, not just the lens.
+  let extra = 0
+  for (let i = 1; i <= 16; i++) {
+    const q = i / 16
+    const x = mix(from.x, to.x, q), z = mix(from.z, to.z, q)
+    extra = Math.max(extra, (t.height(x, z) + .24 - mix(from.y, to.y, q)) / q)
+  }
+  to.y += extra
+  return extra
+}
+
+export class Camera {
+  lens: Lens = 'follow'
+  private yaw = 0
+  private slope = 0
+  private bank = 0
+  private load = 0
+  private lift = 0
+  private fov = 0
+  private elevation = 0
+  private active = false
+  private eyeY = 0
+  reset() { this.active = false }
+  step(s: State, c: Settings, world: Terrain) {
+    const p = c.camera
+    const dt = this.active ? DT : 100
+    const air = s.mode === 'air'
+    const angle = heading(s.speed > 1 ? s.vel : s.course)
+    const turnLag = p.turnLag * (air ? 1.9 : 1)
+    this.yaw = angleMix(this.yaw, angle, decay(dt, turnLag))
+    const f = direction(this.yaw)
+    const ahead = 6 + s.speed * .25
+    const drop = world.height(s.p.x + f.x * ahead, s.p.z + f.z * ahead) - s.ground
+    const grade = Math.atan2(drop, ahead)
+    const slope = clamp(air ? mix(grade, Math.atan2(s.vel.y, Math.hypot(s.vel.x, s.vel.z)), .45) : grade, -1, .42)
+    this.slope = approach(this.slope, slope, dt, air ? .39 : .164)
+    this.bank = approach(this.bank, air ? 0 : -s.lean * p.bank, dt, air ? .34 : .15)
+    this.load = approach(this.load, clamp(s.load - 1, 0, 2), dt, s.load > 1.1 ? .068 : .13)
+    this.lift = approach(this.lift, clamp(1 - s.load), dt, air ? .18 : .11)
+    this.elevation = approach(this.elevation, -p.sink * this.load + p.float * this.lift, dt, .056)
+    this.fov = approach(this.fov, p.speedFov * smooth(4, 36, s.speed), dt, .39)
+    const predicted = this.eyeY + s.vel.y * DT
+    this.eyeY = approach(predicted, s.p.y, dt, .094 - .045 * Math.min(1, this.load))
+    this.active = true
+  }
+  view(s: State, c: Settings, world: Terrain, head: Vec, aspect: number): View {
+    const cfg = c.camera
+    if (!this.active) this.step(s, c, world)
+    const right = direction(this.yaw + Math.PI / 2)
+    const horizon = direction(this.yaw)
+    const forward = rotate(horizon, right, -this.slope)
+    const up = cross(forward, right)
+    const extra = clamp((1.2 - aspect) * 18, 0, 16)
+    let fov = cfg.fov + this.fov + extra
+    const blur = cfg.blur * smooth(8, 36, s.speed) * (1 - this.lift * .86)
+    if (this.lens === 'overhead') {
+      const eye = add(s.p, v(0, 56, -15))
+      return { eye, f: v(0, -1, 0), r: v(1), u: v(0, 0, 1), fov: 62, blur: 0 }
+    }
+    if (this.lens === 'pov') {
+      const inFlight = s.mode === 'air' && !cfg.steady
+      const onAxis = s.switch ? mul(s.frame.f, -1) : s.frame.f
+      const body = inFlight ? s.frame : basis(up, unit(blend(forward, onAxis, s.mode === 'air' ? 0 : .33)))
+      const eye = mad(mad(head, body.f, -.058), body.u, this.elevation * .45)
+      eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
+      const gaze = rotate(body.f, body.r, (inFlight ? 18 : 25 - this.fov * .17) * DEG)
+      const r = rotate(body.r, gaze, this.bank)
+      fov = cfg.povFov + this.fov + extra
+      return { eye, r, f: gaze, u: cross(gaze, r), fov, blur }
+    }
+    const center = v(s.p.x, this.eyeY + .07, s.p.z)
+    const distance = cfg.distance + .78 * this.lift - .16 * this.load
+    const eye = mad(mad(center, forward, -distance), up, cfg.height + this.elevation)
+    clearSight(world, center, eye)
+    const gaze = unit(sub(center, eye))
+    const aim = rotate(gaze, right, -(8.2 + this.lift * 1.5) * DEG)
+    const r = unit(rotate(unit(cross(UP, aim)), aim, this.bank))
+    return { eye, r, u: cross(aim, r), f: aim, fov, blur }
+  }
+}

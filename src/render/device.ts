@@ -15,7 +15,8 @@ export async function connect(canvas: HTMLCanvasElement, failure: (message: stri
   const format = navigator.gpu.getPreferredCanvasFormat()
   const context = canvas.getContext('webgpu')
   if (!context) throw new Error('Chrome could not create a WebGPU canvas. Restart with npm run play.')
-  context.configure({ device, format, alphaMode: 'opaque' })
+  context.configure({ device, format, alphaMode: 'opaque',
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC })
   return { device, context, format, info: adapter.info, timer: new Timer(device) }
 }
 

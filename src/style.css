@@ -1,0 +1,56 @@
+:root { color-scheme: dark; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; color: #f2f6f9; --ink: #101e2def; --rule: #4f6479; --light: #c1d5e3; --sun: #ffba54; --focus: #88eaf0; }
+* { box-sizing: border-box; scrollbar-color: var(--rule) transparent; }
+::selection { color: #101e2d; background: var(--focus); }
+[hidden] { display: none !important; }
+body { margin: 0; background: #243648; overflow: hidden; }
+canvas#slope { display: block; width: 100vw; height: 100dvh; outline: 0; touch-action: none; }
+body.skiing #slope { cursor: none; }
+button, select, input { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; accent-color: var(--sun); caret-color: var(--sun); }
+button { padding: .8rem 1rem; display: inline-flex; align-items: center; justify-content: center; gap: .66rem; font-weight: 560; }
+button:hover, select:hover { background: #43627b80; color: white; }
+button:active { color: var(--sun); }
+button:disabled { color: #9fb4c4; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#cue, #notice, #status, aside { position: fixed; background: var(--ink); border-radius: 5px; box-shadow: 0 7px 24px #0e24352e; }
+#cue, #notice { left: clamp(16px, 3vw, 50px); bottom: clamp(18px, 4vh, 54px); }
+#cue { display: flex; align-items: stretch; overflow: hidden; font-size: 14px; }
+#cue button { padding: .93rem 1.13rem; }
+#cue #go { color: #19212c; background: var(--sun); }
+#cue #go:hover { background: #ffd18b; }
+kbd { font: 600 .79rem/1.5 system-ui, sans-serif; color: inherit; border: 1px solid #a8bdd080; min-width: 1.47rem; border-radius: 4px; padding: 0 .28rem; text-align: center; }
+#go kbd { border-color: #4d3b2680; }
+#status { top: 18px; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: .85rem; padding: .42rem .86rem; }
+#notice { max-width: min(38rem, 92vw); padding: .9rem 1.2rem; text-wrap: pretty; }
+#notice.error { color: #ffe4d0; white-space: pre-wrap; max-height: 80vh; overflow-y: auto; }
+aside { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+#panel { top: 20px; right: 20px; width: min(25.5rem, 100vw - 40px); padding: 0 1.36rem 1.4rem; }
+header { position: sticky; top: 0; padding: 1rem 0 .74rem; display: flex; align-items: center; justify-content: space-between; background: #112030; z-index: 1; }
+h1 { font-size: 1.38rem; font-weight: 640; margin: 0; letter-spacing: -.022em; }
+h2 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
+#close { padding: .7rem; margin-right: -.7rem; }
+p { color: var(--light); margin: .22rem 0 .84rem; text-wrap: pretty; }
+#help p:last-child { margin-bottom: 0; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; font-size: .91rem; }
+dt, dd { padding: .46rem 0; border-bottom: 1px solid #9db4cb3b; }
+dt { color: var(--light); }
+dd { margin: 0; text-align: right; font-weight: 570; font-variant-numeric: tabular-nums; }
+.select { display: flex; align-items: center; gap: 1rem; margin: .3rem 0 .9rem; }
+select { padding: .52rem .65rem; background: #243849; border: 1px solid var(--rule); border-radius: 3px; flex: 1; }
+#values label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px .5rem; margin-bottom: .68rem; color: var(--light); font-size: .89rem; }
+#values output { color: white; font-variant-numeric: tabular-nums; }
+input[type=range] { margin: 0; grid-column: 1 / -1; width: 100%; }
+#reset, #lines button { justify-content: flex-start; width: 100%; border-top: 1px solid var(--rule); }
+#reset { margin-top: .85rem; font-size: .92rem; justify-content: center; }
+#telemetry { top: 20px; left: 20px; width: min(19rem, 100vw - 40px); padding: .98rem 1.1rem; pointer-events: none; }
+#telemetry h2 { margin: 0 0 .35rem; font-weight: 610; }
+#telemetry button { pointer-events: auto; padding: .5rem; margin: .3rem 0 -.5rem -.5rem; font-size: .87rem; }
+#telemetry dl { font-size: .8rem; }
+#telemetry :is(dt,dd) { padding-block: .26rem; }
+#telemetry dd { font-family: ui-monospace, monospace; color: #ffcf82; }
+@media (max-width: 680px) {
+  #cue { left: 12px; right: 12px; bottom: 16px; font-size: .82rem; }
+  #cue button { padding: .94rem .5rem; flex: auto; gap: .33rem; }
+  #cue kbd { display: none; }
+  #panel { top: 10px; right: 10px; width: min(25.5rem, 100vw - 20px); max-height: calc(100dvh - 20px); }
+  body:has(#panel:not([hidden])) #telemetry { display: none; }
+}

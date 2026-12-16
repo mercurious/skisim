@@ -1,0 +1,45 @@
+import { DT, type Settings } from './config.ts'
+import { neutral, type Intent } from './control.ts'
+import { TAU, smooth } from './math.ts'
+import { pilot } from './pilot.ts'
+import type { Drop, State } from './sim.ts'
+import { range, slope, wave, type Terrain } from './terrain.ts'
+
+export interface LineSpec {
+  label: string
+  terrain: Terrain
+  drop: Drop
+  steer: (s: State, c: Settings, out: Intent) => Intent
+}
+export function line(name: string, seed = 1949): LineSpec {
+  const t = range(seed)
+  const lane = (label: string, x: number, speed: number, terrain = t): LineSpec => ({
+    label, terrain, drop: { x, z: 0, speed },
+    steer: (s, c, out) => pilot(s, c, { center: x, width: 5.3, period: 5.28, targetSpeed: 16 }, out),
+  })
+  switch (name) {
+    case 'powder': return lane('Powder field', -52, 12)
+    case 'ice': return lane('Scoured ice', 102, 12)
+    case 'rollers': return { ...lane('Roller line', 55, 14.5, range(seed, 5)), steer(s, _, out) {
+      const phase = (s.p.z - wave.start) * TAU / wave.period
+      out.flex = .48 + .41 * Math.sin(phase - .65)
+      return out
+    } }
+    case 'carve': return { ...lane('Carve study', 0, 12.3, slope(3.8)), steer(s, _, out) {
+      const time = s.tick * DT
+      out.edge = .7 * Math.tanh(2.45 * Math.sin(time * TAU / 4.2 + .96))
+      return out
+    } }
+    case 'smear': return { ...lane('Slash study', 0, 15), steer(s, c, out) {
+      pilot(s, c, undefined, out)
+      const phase = s.tick * DT % 4.9
+      out.twist = .94 * smooth(1.1, 1.49, phase) * smooth(2.35, 1.68, phase)
+      return out
+    } }
+    case 'linked': return { ...lane('Linked turns', 0, 14, slope(9)), steer(s, _, out = neutral()) {
+      out.edge = .89 * Math.sin(s.tick * DT * TAU / 4)
+      return out
+    } }
+    default: return lane('Groomed piste', 0, 1.2)
+  }
+}
