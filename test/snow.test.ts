@@ -22,6 +22,20 @@ test('the powder bed retains the passing ski, rewinds its groove and cuts it ide
   assert.equal(sample(), depth)
 })
 
+test('the shovels climb out of powder before the bindings cross onto bare ice', () => {
+  const bed = slope(5, 'powder')
+  bed.kind = (_, z) => z < 18 ? 'powder' : 'ice'
+  const run = new Session(bed, { x: 0, z: 0, speed: 14 }), u = neutral()
+  let deep = 0, rise = 0, ice = 0
+  for (let tick = 0; tick < HZ * 2; tick++) {
+    const prev = run.state.sink, s = run.advance(u)
+    rise = Math.max(rise, prev - s.sink)
+    if (s.snow === 'ice') { ice++; assert.ok(s.sink <= .001) }
+    else deep = Math.max(deep, s.sink)
+  }
+  assert.ok(deep > .12 && ice > 60 && rise < .03 && run.state.falls === 0)
+})
+
 test('a slash brushes a wider swath than a straight ski', () => {
   function width(twist: number) {
     const ride = new Session(slope(6), { x: 0, z: 0, speed: 14 })

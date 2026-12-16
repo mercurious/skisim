@@ -13,12 +13,13 @@ export const natural: Throw = { speed: 19.6, hips: 0, shoulders: 0, wind: 0, edg
 export const throws: Record<string, Throw> = {
   jump: natural,
   backflip: { ...natural, hips: -.85, shoulders: -.85, tuck: 1, grab: 1 },
+  frontflip: { ...natural, hips: .81, shoulders: .81, tuck: 1 },
   spin: { ...natural, hips: -.2, shoulders: -.2, wind: .85, tuck: 1 },
   offaxis: { ...natural, hips: .7, shoulders: .7, wind: .85, tuck: 1 },
   switch: { ...natural, backwards: true, wind: .45, tuck: 1 },
 }
 export const under: Record<string, Partial<Throw>> = {
-  backflip: { hips: -.64, shoulders: -.64 }, spin: { wind: .65 },
+  backflip: { hips: -.64, shoulders: -.64 }, frontflip: { hips: .605, shoulders: .605 }, spin: { wind: .65 },
   offaxis: { hips: .54, shoulders: .54, wind: .73 }, switch: { wind: .23 },
 }
 export function airInput(s: State, plan: Throw, out: Intent, lip = 0) {

@@ -1,5 +1,5 @@
 import { DT, type Settings } from './config.ts';
-import { DEG, UP, add, angleMix, approach, basis, blend, clamp, cross, decay, direction, heading, mad, mix, mul, rotate, smooth, sub, unit, v, type Basis, type Vec } from './math.ts';
+import { DEG, UP, add, approach, basis, blend, clamp, cross, decay, direction, heading, mad, mix, mul, rotate, smooth, sub, trackFrame, unit, v, wrap, type Basis, type Vec } from './math.ts';
 import type { State } from './sim.ts';
 import type { Terrain } from './terrain.ts';
 
@@ -61,7 +61,8 @@ export class Camera {
     const air = s.mode === 'air'
     const angle = heading(s.speed > 1 ? s.vel : s.course)
     const turnLag = p.turnLag * (air ? 1.9 : 1)
-    this.yaw = angleMix(this.yaw, angle, decay(dt, turnLag))
+    const maxTurn = p.chaseSpeed * DEG * dt
+    this.yaw += clamp(wrap(angle - this.yaw) * decay(dt, turnLag), -maxTurn, maxTurn)
     const f = direction(this.yaw)
     const ahead = 6 + s.speed * .25
     const drop = world.height(s.p.x + f.x * ahead, s.p.z + f.z * ahead) - s.ground
@@ -80,17 +81,25 @@ export class Camera {
     const facing = s.switch ? mul(s.frame.f, -1) : s.frame.f
     const tracking = air && !p.steady
     let desired = basis(slopeUp, unit(blend(slopeF, facing, s.mode === 'snow' ? .33 : 0)))
+    if (s.mode === 'snow') {
+      // Look through a smear but keep the downhill edge in peripheral view.
+      // In a compression the runout ahead is flatter than the ski underneath.
+      const under = Math.asin(clamp(s.course.y, -1, 1))
+      const dip = p.slashDip * DEG * smooth(.29, .94, Math.abs(s.attack)) + .78 * (this.slope - under)
+      if (dip) desired = basis(rotate(desired.u, desired.r, dip), rotate(desired.f, desired.r, dip))
+      // In a sustained press the torso comes around with the skis. A
+      // heading-only camera would look through the uphill shoulder at 180°.
+      const press = smooth(.16, .81, Math.abs(s.wheelie))
+      if (press) desired = trackFrame(desired, basis(s.frame.u, facing), press)
+    }
     if (tracking) {
       const seek = pickup(s, c, world, f)
       const head = s.switch ? mul(s.rigid.f, -1) : s.rigid.f
-      desired = basis(unit(blend(s.rigid.u, slopeUp, seek)), blend(head, slopeF, seek))
+      const rigid = basis(s.rigid.u, head)
+      desired = seek > 0 ? trackFrame(rigid, desired, seek) : rigid
     }
-    const response = decay(dt, tracking ? .029 : .057)
-    const headUp = unit(blend(this.headFrame.u, desired.u, response))
-    const a = this.headFrame.f, d = desired.f
-    const offset = Math.acos(clamp(a.x * d.x + a.y * d.y + a.z * d.z, -1, 1))
-    const turn = Math.min(offset * response, p.headSpeed * DEG * dt)
-    this.headFrame = basis(headUp, rotate(a, unit(cross(a, d), headUp), turn))
+    const response = decay(dt, tracking ? p.airLag : p.headLag)
+    this.headFrame = trackFrame(this.headFrame, desired, response, p.headSpeed * DEG * dt)
     this.active = true
   }
   view(s: State, c: Settings, world: Terrain, head: Vec, aspect: number): View {
@@ -123,7 +132,8 @@ export class Camera {
     }
     if (this.lens === 'pov') {
       const body = this.headFrame
-      const eye = mad(mad(head, body.f, -.058), body.u, this.elevation * .45)
+      // At a switch takeoff look out over the leading shoulder, not through it.
+      const eye = mad(mad(head, body.f, .035 + .146 * s.glance), body.u, this.elevation * .45)
       eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
       world.works?.lens(eye, s.p)
       const gaze = rotate(body.f, body.r, (cfg.headDip - 7 * this.lift - this.fov * .17) * DEG)
@@ -137,7 +147,9 @@ export class Camera {
     clearSight(world, center, eye)
     world.works?.lens(eye, s.p)
     const gaze = unit(sub(center, eye))
-    const aim = rotate(gaze, right, -(8.2 + this.lift * 1.5) * DEG)
+    const wall = smooth(.45, .8, s.spine.f.y * (s.switch ? -1 : 1)) * (1 - this.lift)
+    const room = 8.2 + this.lift * 1.5 - 6.4 * smooth(.11, .42, this.slope) - 4.4 * wall
+    const aim = rotate(gaze, right, -room * DEG)
     const r = unit(rotate(unit(cross(UP, aim)), aim, this.bank))
     return { eye, r, u: cross(aim, r), f: aim, fov, blur }
   }

@@ -159,7 +159,7 @@ function trousers(m: Mesh, leg: Leg, wave: number) {
   m.segment(along(pocket, cargo, -.06, .054, .016), along(pocket, cargo, .065, .054, .016), .005, .005, dark)
 }
 
-function sleeve(m: Mesh, leg: Leg, wave: number, pov: boolean) {
+function sleeve(m: Mesh, leg: Leg, wave: number) {
   const { shoulder, elbow, hand, side } = leg
   const { lower, middle, upper } = jointFrames(hand, elbow, shoulder)
   const forearm = length(sub(elbow, hand)), arm = length(sub(shoulder, elbow))
@@ -177,23 +177,15 @@ function sleeve(m: Mesh, leg: Leg, wave: number, pov: boolean) {
   cloth.row(hand, lower, .19, .08, .078, shell, -.12, -.004, side * .011)
   cloth.row(hand, lower, .223, .087, .084, shell, .08, .005 + wave * .22, -side * .012)
   cloth.row(hand, lower, forearm - .087, .086, .082, red, -.08, -.004, side * .012)
-  if (pov) {
-    // The helmet lens sits between the shoulder caps. End the visible shell
-    // at the elbows rather than slicing either upper arm with the near plane.
-    cloth.row(elbow, lower, 0, .091, .084, red, .14, .004)
-    cloth.row(elbow, lower, .059, .062, .061, red, .8)
-    cloth.row(elbow, lower, .079, .006, .006, red, 1)
-  } else {
-    cloth.row(elbow, middle, 0, .094, .091, red, 0, .004)
-    cloth.row(elbow, upper, .093, .089, .087, shell, .08, -.004, side * .012)
-    cloth.row(elbow, upper, .136, .093, .092, shell, -.09, .005, -side * .018)
-    cloth.row(elbow, upper, .207, .092, .096, flame, -.12, -.004, -side * .024)
-    cloth.row(elbow, upper, .232, .096, .097, navy, -.15, -.003, -side * .024)
-    cloth.row(elbow, upper, arm - .029, .102, .105, navy, .05, .002)
-    cloth.row(shoulder, upper, .018, .096, .098, navy, .34)
-    cloth.row(shoulder, upper, .061, .072, .072, navy, .85)
-    cloth.row(shoulder, upper, .087, .014, .014, navy, 1.7)
-  }
+  cloth.row(elbow, middle, 0, .094, .091, red, 0, .004)
+  cloth.row(elbow, upper, .093, .089, .087, shell, .08, -.004, side * .012)
+  cloth.row(elbow, upper, .136, .093, .092, shell, -.09, .005, -side * .018)
+  cloth.row(elbow, upper, .207, .092, .096, flame, -.12, -.004, -side * .024)
+  cloth.row(elbow, upper, .232, .096, .097, navy, -.15, -.003, -side * .024)
+  cloth.row(elbow, upper, arm - .029, .102, .105, navy, .05, .002)
+  cloth.row(shoulder, upper, .018, .096, .098, navy, .34)
+  cloth.row(shoulder, upper, .061, .072, .072, navy, .85)
+  cloth.row(shoulder, upper, .087, .014, .014, navy, 1.7)
   // Lift-pass zipper on the inward-facing left sleeve, taped seam on the right.
   const inside = { r: mul(lower.r, -1), u: lower.u, f: mul(lower.f, -1) }
   const bottom = along(hand, inside, 0, .156, .088), top = along(hand, inside, 0, .255, .089)
@@ -317,10 +309,14 @@ export function drawRider(m: Mesh, p: Pose, s: State, c: Settings, t: Terrain, p
   for (const leg of p.legs) {
     ski(m, leg, s, c, t)
     trousers(m, leg, wave * leg.side)
-    sleeve(m, leg, wave * leg.side, pov)
+    sleeve(m, leg, wave * leg.side)
     glove(m, leg, p)
   }
-  if (pov) return
+  // The helmet lens omits its own torso but sunlight still sees a complete
+  // silhouette. Append the hidden geometry after the visible index range.
+  const visible = m.size
+  if (pov && !c.view.shadows) return visible
   jacket(m, p, wave, gust)
   helmet(m, p)
+  return pov ? visible : m.size
 }

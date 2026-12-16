@@ -77,7 +77,9 @@ for (const shot of shots) {
     if (p?.mode === 'snow' && f.mode === 'air' && frames[i + 1]?.mode === 'air') {
       const before = audio.trace.slice(Math.max(0, i - 8), i).reduce((x, t) => Math.max(t.ski, x), 0)
       const after = audio.trace[i + 1].ski
-      triggers.push({ id: shot.id, event: 'liftoff', tick: f.cue.tick, frame: i, changeDbAfterOneFrame: db(after / Math.max(1e-14, before)) })
+      const changeDbAfterOneFrame = db(after / Math.max(1e-14, before))
+      assert.ok(changeDbAfterOneFrame < -60, `${shot.id}: late contact release`)
+      triggers.push({ id: shot.id, event: 'liftoff', tick: f.cue.tick, frame: i, changeDbAfterOneFrame })
     }
     if (p?.mode === 'air' && f.mode !== 'air') {
       const lag = (f.cue.tick - f.cue.impact) * 1000 / HZ
@@ -115,7 +117,7 @@ for (const name of ['groom', 'ice', 'powder'] as const) {
 }
 const texture = soundtrack(signals, fps)
 await writeFile(`${evidence}/materials.wav`, wave(texture, [0, 3 * rate, 6 * rate, 9 * rate]))
-const results = { rate, fps, comparison, events: triggers, clips: summary, samplePairs: all, peakDbFS: db(highest ** 2),
+const results = { rate, fps, comparison, events: triggers, clips: summary, channelDeltas: all, peakDbFS: db(highest ** 2),
   clipped, dropouts, largeSteps, frameBoundaryDeltaRatio: Math.sqrt((boundaryPower / boundaries) / (insidePower / (all - boundaries))),
   hissLoad: correlation(hissing), windSpeedCurve: correlation(wind), thumpNormalSpeed: correlation(landings) }
 await writeFile(`${evidence}/measurements.json`, JSON.stringify(results, null, 2) + '\n')
@@ -123,3 +125,4 @@ console.table(comparison)
 console.table(triggers)
 console.log({ ...results, clips: summary.length, comparison: comparison.length, events: triggers.length })
 assert.ok(!clipped && !dropouts && results.hissLoad > .6 && results.windSpeedCurve > .85 && results.thumpNormalSpeed > .94)
+assert.ok(triggers.some(t => t.event === 'liftoff'))

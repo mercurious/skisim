@@ -1,0 +1,298 @@
+TAP version 13
+# Subtest: 20 m table: translation follows the parabola and tuck rate follows measured inertia
+ok 1 - 20 m table: translation follows the parabola and tuck rate follows measured inertia
+  ---
+  duration_ms: 67.498555
+  type: 'test'
+  ...
+# {"jump":{"speed":15.774301760928132,"duration":2.0291666666666623,"z":29.902730411772517,"peak":3.7831072058428097,"launchTick":527,"landingTick":1014,"flip":36.7769218600025,"spin":0,"roll":0,"raw":18.125897475164017,"trimmed":3.4452167243409324,"efh":0.9052606458430228,"landing":"clean","switch":false,"momentum":{"x":5.124482798356951,"y":0,"z":0},"error":2.262119121529116e-13,"drift":0,"rateError":3.632649736573512e-13,"initial":0.3163260986640184,"tucked":0.31632609866401173,"ratio":0.9999999999999789},"spin":{"speed":15.774301760928132,"duration":2.0291666666666623,"z":29.902730411772517,"peak":3.7831072058428097,"launchTick":527,"landingTick":1014,"flip":-309.3051374395386,"spin":0,"roll":0,"raw":4.207956774704631,"trimmed":3.8081035225895876,"efh":0.9052606458430228,"landing":"clean","switch":false,"momentum":{"x":-25.653746164661218,"y":0,"z":0},"error":2.262119121529116e-13,"drift":0,"rateError":5.861977570020827e-13,"initial":1.583564578065511,"tucked":3.230148631595435,"ratio":2.039795961804979}}
+# Subtest: backflip: full setting lands; a quarter turn short crashes
+ok 2 - backflip: full setting lands; a quarter turn short crashes
+  ---
+  duration_ms: 76.19999
+  type: 'test'
+  ...
+# {"full":{"speed":15.774301760928132,"duration":2.0291666666666623,"z":29.902730411772517,"peak":3.7831072058428097,"launchTick":527,"landingTick":1014,"flip":-309.3051374395386,"spin":0,"roll":0,"raw":4.207956774704631,"trimmed":3.8081035225895876,"efh":0.9052606458430228,"landing":"clean","switch":false,"momentum":{"x":-25.653746164661218,"y":0,"z":0},"error":2.262119121529116e-13,"drift":0,"rateError":5.861977570020827e-13,"initial":1.583564578065511,"tucked":3.230148631595435,"ratio":2.039795961804979},"short":{"raw":87.47325301013342,"trimmed":74.02129247258885,"landing":"crash"},"yaw":-360,"lowest":-0.9999815486068797,"grabFrames":283}
+# Subtest: frontflip: full setting lands; a quarter turn short crashes
+ok 3 - frontflip: full setting lands; a quarter turn short crashes
+  ---
+  duration_ms: 34.77591
+  type: 'test'
+  ...
+# {"full":{"speed":15.774301760928132,"duration":2.0291666666666623,"z":29.902730411772517,"peak":3.7831072058428097,"launchTick":527,"landingTick":1014,"flip":414.746313238423,"spin":0,"roll":0,"raw":0.1565060967428267,"trimmed":3.134631527909654,"efh":0.9052606458430228,"landing":"clean","switch":false,"momentum":{"x":34.45432451605662,"y":0,"z":0},"error":2.262119121529116e-13,"drift":0,"rateError":2.8421709430404007e-13,"initial":2.1268101553121377,"tucked":4.338258766331542,"ratio":2.03979596180499},"short":{"raw":89.51119676901203,"trimmed":86.79185567744732,"landing":"crash"},"yaw":-360,"lowest":-0.9999999073195549,"grabFrames":0}
+# Subtest: spin: full setting lands; a quarter turn short crashes
+ok 4 - spin: full setting lands; a quarter turn short crashes
+  ---
+  duration_ms: 26.508268
+  type: 'test'
+  ...
+# {"full":{"speed":15.742783440253584,"duration":2.0208333333333286,"z":29.80972965342032,"peak":3.7781046727731447,"launchTick":528,"landingTick":1013,"flip":-75.19279939562138,"spin":303.12757546751203,"roll":122.27118465094476,"raw":12.126166903288961,"trimmed":3.3105694197408053,"efh":0.9063484871777985,"landing":"clean","switch":false,"momentum":{"x":-1.630790198222841,"y":15.392729741732142,"z":-0.1508063469456582},"error":2.3484322371608905e-13,"drift":0,"rateError":0.00006593084212116031,"initial":2.2752589684581985,"tucked":3.3057643750159427,"ratio":1.4529178527998743},"short":{"raw":86.64849593916507,"trimmed":62.75041140061192,"landing":"crash"},"yaw":359.9724143066467,"lowest":0.8632505437824097,"grabFrames":0}
+# Subtest: offaxis: full setting lands; a quarter turn short crashes
+ok 5 - offaxis: full setting lands; a quarter turn short crashes
+  ---
+  duration_ms: 21.939195
+  type: 'test'
+  ...
+# {"full":{"speed":15.742783440253584,"duration":2.0208333333333286,"z":29.80972965342032,"peak":3.7781046727731447,"launchTick":528,"landingTick":1013,"flip":413.83991630635853,"spin":228.02460820847574,"roll":70.94197110323131,"raw":11.69989146104676,"trimmed":4.67229638049074,"efh":0.9063484871777985,"landing":"clean","switch":true,"momentum":{"x":30.891495274124495,"y":14.081968000484274,"z":-3.0834859459997173},"error":2.3484322371608905e-13,"drift":0,"rateError":0.0003493328633502806,"initial":2.9481843456668617,"tucked":5.055009473147431,"ratio":1.714617839477069},"short":{"raw":90.53344828908558,"trimmed":71.47602732679428,"landing":"crash"},"yaw":182.128258791674,"lowest":-0.6579047570738308,"grabFrames":0}
+# Subtest: switch: full setting lands; a quarter turn short crashes
+ok 6 - switch: full setting lands; a quarter turn short crashes
+  ---
+  duration_ms: 16.437989
+  type: 'test'
+  ...
+# {"full":{"speed":15.774294680737315,"duration":2.0291666666666623,"z":29.902716993153653,"peak":3.783104581215718,"launchTick":527,"landingTick":1014,"flip":-64.55806008255713,"spin":155.40794719311575,"roll":-78.64566591050912,"raw":20.581094963884606,"trimmed":4.695746512112667,"efh":0.9052647965483198,"landing":"clean","switch":false,"momentum":{"x":5.193694056820466,"y":7.943645209225073,"z":-0.4022506313884695},"error":2.574492052739978e-13,"drift":0,"rateError":0.000017113235229368546,"initial":1.208478374208871,"tucked":1.8436112806038096,"ratio":1.5255641474020813},"short":{"raw":90.58208809101272,"trimmed":82.29567432763895,"landing":"crash"},"yaw":180.34397210214115,"lowest":0.7994645999431775,"grabFrames":0}
+# Subtest: same six-metre ledge: matched landing versus flat on hardpack and powder
+ok 7 - same six-metre ledge: matched landing versus flat on hardpack and powder
+  ---
+  duration_ms: 29.331913
+  type: 'test'
+  ...
+# {"surface":"groom","pitch":35,"actual":35.00000000000029,"efh":0.12606515776871474,"landing":"clean"}
+# {"surface":"groom","pitch":0,"actual":0,"efh":6.019864890836065,"landing":"crash"}
+# {"surface":"ice","pitch":35,"actual":35.00000000000029,"efh":0.12606515776871474,"landing":"clean"}
+# {"surface":"ice","pitch":0,"actual":0,"efh":6.019864890836065,"landing":"crash"}
+# {"surface":"powder","pitch":35,"actual":35.00000000000029,"efh":0.2055039772660965,"landing":"clean"}
+# {"surface":"powder","pitch":0,"actual":0,"efh":6.156479183731271,"landing":"heavy"}
+# Subtest: timing the legs can rescue a borderline flat drop, not a much harder impact
+ok 8 - timing the legs can rescue a borderline flat drop, not a much harder impact
+  ---
+  duration_ms: 1.660762
+  type: 'test'
+  ...
+# Subtest: the keyboard envelopes alone permit a flip and a full spin
+ok 9 - the keyboard envelopes alone permit a flip and a full spin
+  ---
+  duration_ms: 7.306342
+  type: 'test'
+  ...
+# Subtest: reflex trim is bounded; opening can rescue 20–30 degrees but cannot create momentum
+ok 10 - reflex trim is bounded; opening can rescue 20–30 degrees but cannot create momentum
+  ---
+  duration_ms: 2.816144
+  type: 'test'
+  ...
+# Subtest: rate of extension determines pop from the same crouch on featureless snow
+ok 11 - rate of extension determines pop from the same crouch on featureless snow
+  ---
+  duration_ms: 3.071438
+  type: 'test'
+  ...
+# Subtest: holding rewind through a crash restores the pre-lip state and permits a different outcome
+ok 12 - holding rewind through a crash restores the pre-lip state and permits a different outcome
+  ---
+  duration_ms: 14.11164
+  type: 'test'
+  ...
+# Subtest: follow boom stays out of the transition and preserves its horizon through a flip
+ok 13 - follow boom stays out of the transition and preserves its horizon through a flip
+  ---
+  duration_ms: 10.078279
+  type: 'test'
+  ...
+# Subtest: the last unsupported length of ski clears the back of the lip before the flight flag
+ok 14 - the last unsupported length of ski clears the back of the lip before the flight flag
+  ---
+  duration_ms: 54.592547
+  type: 'test'
+  ...
+# Subtest: the loaded end stays under the rider as the bindings rotate in a butter
+ok 15 - the loaded end stays under the rider as the bindings rotate in a butter
+  ---
+  duration_ms: 89.889544
+  type: 'test'
+  ...
+# Subtest: turns and air keep the rider framed and the two lenses above the surface
+ok 16 - turns and air keep the rider framed and the two lenses above the surface
+  ---
+  duration_ms: 116.580355
+  type: 'test'
+  ...
+# Subtest: changing the seed reshapes the face but preserves the vertical and rideable landings
+ok 17 - changing the seed reshapes the face but preserves the vertical and rideable landings
+  ---
+  duration_ms: 144.316007
+  type: 'test'
+  ...
+# {"jumps":459,"maximum":1.3594940576765608}
+# Subtest: short and long entries reach the sloping aprons at cliffs and park jumps
+ok 18 - short and long entries reach the sloping aprons at cliffs and park jumps
+  ---
+  duration_ms: 146.39198
+  type: 'test'
+  ...
+# Largest equivalent fall height: 2.284546043291667 m
+# Subtest: the actual skier rides the cliff, cornice and both walls from their map run-ins
+ok 19 - the actual skier rides the cliff, cornice and both walls from their map run-ins
+  ---
+  duration_ms: 260.540901
+  type: 'test'
+  ...
+# Subtest: the three tables link from one drop, without speed resets
+ok 20 - the three tables link from one drop, without speed resets
+  ---
+  duration_ms: 35.13437
+  type: 'test'
+  ...
+# [{"z":3764.9030477858787,"duration":2.0291666666666623,"efh":0.9052889255704106,"result":"clean"},{"z":3982.3541047906847,"duration":2.2291666666666723,"efh":1.1478251034776386,"result":"clean"},{"z":4191.345681069303,"duration":2.1125,"efh":1.1179675647613163,"result":"clean"}]
+# Subtest: twenty minute descent and randomized contact soak
+ok 21 - twenty minute descent and randomized contact soak
+  ---
+  duration_ms: 14681.981354
+  type: 'test'
+  ...
+# {"seed":1949,"ticks":288000,"seconds":1200,"randomTicks":202159,"pilotTime":357.67083333333335,"pilotCrashes":0,"distance":14930.568635035817,"surfaceTime":{"crust":135.39583333329236,"ice":18.449999999999275,"powder":460.55416666633,"chop":86.33333333333698,"groom":321.8249999997895,"corn":107.82083333331744,"slush":28.733333333332023,"lake":6.4166666666666226,"rock":7.74999999999988,"dirt":11.995833333332973,"grass":10.883333333333036,"scree":0.912499999999998,"metal":1.32083333333333,"wood":1.608333333333329},"maxSpeed":47.412622318611746,"flights":86,"falls":53,"recoveries":53,"worstRecovery":1.8625,"contacts":463907,"minHeight":0.278014958764433,"maxGap":0.00200000000018008,"maxGain":0.4209723668041988,"maxForwardJump":0.1885424545616643,"locations":{"highest":"12247 snow 13.10,735.92 (powder)","strongest":"2783 snow 109.90,4759.95 (dirt)","lowest":"1629 crash 44.36,3302.69 (crust)","greatest":"3580 snow -56.23,3076.35 (crust)"}}
+# Subtest: a minute of measured pilot inputs replays identically at dissimilar display cadences
+ok 22 - a minute of measured pilot inputs replays identically at dissimilar display cadences
+  ---
+  duration_ms: 513.499916
+  type: 'test'
+  ...
+# Subtest: 30° steady descent: drag sets the two terminal speeds; no energy creation
+ok 23 - 30° steady descent: drag sets the two terminal speeds; no energy creation
+  ---
+  duration_ms: 84.751091
+  type: 'test'
+  ...
+# {"standing":{"speed":37.234035277635684,"maxGain":-0.11817560662666438},"tuck":{"speed":59.81821912689201,"maxGain":-0.001812012239724936}}
+# Subtest: measured path curvature under 45° edge, then progressive shear at speed and on ice
+ok 24 - measured path curvature under 45° edge, then progressive shear at speed and on ice
+  ---
+  duration_ms: 6.754506
+  type: 'test'
+  ...
+# {"clean":{"radius":14.420478235293483,"slip":0.03191009274485478,"peak":0.03958895045908184,"rate":0.0018593555016643247,"speed":11.34707126442272,"start":0.029166666666666667,"edge":0.7853979998528089,"arc":0.5663301024990415},"fast":{"radius":40.40131066767289,"slip":3.6906159665729854,"peak":3.6906159665729854,"rate":0.07446678665296202,"speed":19.454291961198063,"start":0.016666666666666666,"edge":0.7853979998528089,"arc":0.3597558216821102},"ice":{"radius":43.94047214092644,"slip":2.0317259792500666,"peak":2.0317259792500666,"rate":0.039605107140819995,"speed":11.23135353405387,"start":0.025,"edge":0.7853981534244309,"arc":0.18517588247759698}}
+# Subtest: the carve follows each actual boot path; a fast feathered edge settles into a long drift
+ok 25 - the carve follows each actual boot path; a fast feathered edge settles into a long drift
+  ---
+  duration_ms: 27.914903
+  type: 'test'
+  ...
+# {"path":{"drift":0.09945049938346245,"error":0.0031463227862310278,"count":278},"drift":{"low":4.803490758150225,"high":5.655814157199178,"minSpeed":19.816335157874747,"maxSpeed":20.225671260756474,"minLoad":1.095373336868745,"maxLoad":1.1087485504582346,"x":18.802812130860122,"z":54.7948570965521,"falls":0}}
+# Subtest: six linked turns pass smoothly from unloading into outside-ski pressure
+ok 26 - six linked turns pass smoothly from unloading into outside-ski pressure
+  ---
+  duration_ms: 9.027896
+  type: 'test'
+  ...
+# {"turns":[{"min":0.633534940915606,"max":1.895189289111183,"outside":0.8550453640634974,"apex":13.74220249914292},{"min":0.6329855125377037,"max":1.7505287873798345,"outside":0.8516238051380571,"apex":12.89638012554515},{"min":0.6335104083580215,"max":1.8700088816724967,"outside":0.8545768987219109,"apex":13.376456114251791},{"min":0.6313479799181131,"max":1.7794299658349815,"outside":0.8524933145736711,"apex":13.016380163139411},{"min":0.6346385645917371,"max":1.868886083955871,"outside":0.8545902911861798,"apex":13.456660387106796},{"min":0.631143176789347,"max":1.8169776147206276,"outside":0.8534608092789712,"apex":13.237139812711785}],"maxDelta":0.08911760918192368}
+# Subtest: pumping beats passive gliding and a constant tuck; flex absorbs the same rollers
+ok 27 - pumping beats passive gliding and a constant tuck; flex absorbs the same rollers
+  ---
+  duration_ms: 24.513379
+  type: 'test'
+  ...
+# {"passive":{"exit":13.327394776935519,"air":0.3916666666666665,"compression":5.068674859972106,"highest":1.1613058543381163,"minimumPressure":0,"unweighted":0.9416666666666645,"z":125.00739318123517},"pump":{"exit":15.494887291517305,"air":0,"compression":2.637135571466021,"highest":1.0527576929812177,"minimumPressure":0.004252517068337493,"unweighted":0,"z":125.03584796277678},"flex":{"exit":14.568850955858442,"air":0,"compression":3.237699106512594,"highest":1.0444200252402913,"minimumPressure":0.004560679057838861,"unweighted":0,"z":125.05762570781086},"tuck":{"exit":14.866716182759223,"air":0,"compression":3.3683003391417934,"highest":1.0505946942327502,"minimumPressure":0.003560948421973358,"unweighted":0,"z":125.04029285525617}}
+# Subtest: a traverse that runs uphill reverses into switch without reversing the skis
+ok 28 - a traverse that runs uphill reverses into switch without reversing the skis
+  ---
+  duration_ms: 3.97357
+  type: 'test'
+  ...
+# Subtest: switch leaves the turn direction unchanged but moves the load to the other physical boot
+ok 29 - switch leaves the turn direction unchanged but moves the load to the other physical boot
+  ---
+  duration_ms: 1.556136
+  type: 'test'
+  ...
+# Subtest: the shoulders can slew a flat ski around a loaded shovel or tail
+ok 30 - the shoulders can slew a flat ski around a loaded shovel or tail
+  ---
+  duration_ms: 5.116035
+  type: 'test'
+  ...
+# Subtest: powder: speed produces planing and the bank sets up later than on the piste
+ok 31 - powder: speed produces planing and the bank sets up later than on the piste
+  ---
+  duration_ms: 9.352149
+  type: 'test'
+  ...
+# {"deep":0.45407395054265487,"fast":0.07761129944432697,"powderStart":0.1375,"groomStart":0.029166666666666667}
+# Subtest: a saved minute on the mountain, including live edits, replays exactly from disk at 30 and 144 Hz
+ok 32 - a saved minute on the mountain, including live edits, replays exactly from disk at 30 and 144 Hz
+  ---
+  duration_ms: 876.863701
+  type: 'test'
+  ...
+# Subtest: editing before drop and rewinding across a later adjustment leave the next take reproducible
+ok 33 - editing before drop and rewinding across a later adjustment leave the next take reproducible
+  ---
+  duration_ms: 3.331482
+  type: 'test'
+  ...
+# Subtest: an invalid optional launch vector never reaches physics
+ok 34 - an invalid optional launch vector never reaches physics
+  ---
+  duration_ms: 6.414836
+  type: 'test'
+  ...
+# Subtest: noise exciter follows load and distinguishes groom, powder and ice
+ok 35 - noise exciter follows load and distinguishes groom, powder and ice
+  ---
+  duration_ms: 50.262184
+  type: 'test'
+  ...
+# {"quiet":{"rms":0.013285041076649295,"brightness":1.4837087973267828,"peak":0.032280807308176375},"heavy":{"rms":0.029706254931264935,"brightness":1.483796156195482,"peak":0.07203211341684179},"powder":{"rms":0.024437892618559637,"brightness":0.23313323670405867,"peak":0.08012130901533268},"ice":{"rms":0.05832078262614836,"brightness":1.6729897268664555,"peak":0.18200562512284987}}
+# Subtest: takeoff mutes contact in one frame, wind stays, and impact scales with equivalent fall height
+ok 36 - takeoff mutes contact in one frame, wind stays, and impact scales with equivalent fall height
+  ---
+  duration_ms: 5.436496
+  type: 'test'
+  ...
+# {"ground":{"ski":0.3904764769668705,"wind":0.0639149309137755,"impact":0,"pass":0,"peak":0.06177154525092584,"power":0.2730676803626912},"muted":{"ski":1.6119170250521006e-17,"wind":0.07672405917907607,"impact":0,"pass":0,"peak":0.01969469580072651,"power":0.04548194387173137},"wind":{"ski":4.521332870049099e-92,"wind":0.7784057856835779,"impact":0,"pass":0,"peak":0.07430472421419472,"power":0.46063112875081097},"light":{"ski":0.05307407402010836,"wind":0.02620406193665102,"impact":24.5881992328262,"pass":0,"peak":0.16268443885242492,"power":4.836170651970381},"hard":{"ski":0.05307407402010836,"wind":0.02620406193665102,"impact":154.2511014751526,"pass":0,"peak":0.3417225812504715,"power":24.857725290671844}}
+# Subtest: generative modes need both opt-in and a physical excitation; no sound at rest with wind down
+ok 37 - generative modes need both opt-in and a physical excitation; no sound at rest with wind down
+  ---
+  duration_ms: 27.318649
+  type: 'test'
+  ...
+# Subtest: tap, held input and reversal stay graded; vibration warns of low grip
+ok 38 - tap, held input and reversal stay graded; vibration warns of low grip
+  ---
+  duration_ms: 0.841256
+  type: 'test'
+  ...
+# Subtest: the powder bed retains the passing ski, rewinds its groove and cuts it identically on replay
+ok 39 - the powder bed retains the passing ski, rewinds its groove and cuts it identically on replay
+  ---
+  duration_ms: 49.953349
+  type: 'test'
+  ...
+# Subtest: the shovels climb out of powder before the bindings cross onto bare ice
+ok 40 - the shovels climb out of powder before the bindings cross onto bare ice
+  ---
+  duration_ms: 7.166384
+  type: 'test'
+  ...
+# Subtest: a slash brushes a wider swath than a straight ski
+ok 41 - a slash brushes a wider swath than a straight ski
+  ---
+  duration_ms: 8.024223
+  type: 'test'
+  ...
+# Subtest: timber, tube, step and roof approaches support the boots and feed back into snow
+ok 42 - timber, tube, step and roof approaches support the boots and feed back into snow
+  ---
+  duration_ms: 192.425134
+  type: 'test'
+  ...
+# Subtest: street and bridge at the same plan coordinate are separate rideable layers
+ok 43 - street and bridge at the same plan coordinate are separate rideable layers
+  ---
+  duration_ms: 21.534651
+  type: 'test'
+  ...
+# Subtest: rock and rubble brake harder than grass, lake and metal cannot hold a carve
+ok 44 - rock and rubble brake harder than grass, lake and metal cannot hold a carve
+  ---
+  duration_ms: 22.04457
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15442.593993

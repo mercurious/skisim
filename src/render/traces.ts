@@ -32,21 +32,35 @@ export class Traces {
     const plume = clamp(.25 * power + (powder ? .49 : 0) + .33 * s.thump)
     const right = unit(cross(s.normal, s.course))
     for (const side of [-1, 1]) {
-      const { foot } = footFrame(s, c, t, side)
+      const { foot, frame } = footFrame(s, c, t, side)
+      const patch = s.wheelie ? mad(foot, frame.f, s.wheelie * c.ski.length * c.ski.pressPoint) : foot
       const load = side < 0 ? s.leftLoad : s.rightLoad
-      const trail = mad(foot, s.frame.r, .042 * Math.sign(s.edge) * (s.switch ? -1 : 1))
-      const w = (powder ? .097 : .019) + .32 * clamp(Math.abs(Math.sin(s.attack))) + .09 * clamp(s.thump)
+      const trail = mad(patch, s.frame.r, .042 * Math.sign(s.edge) * (s.switch ? -1 : 1))
+      const w = (powder ? .097 : .019) + .32 * Math.abs(Math.sin(s.attack + s.butter)) + .09 * clamp(s.thump)
       const track = { p: trail, side: right, w, tick: s.tick, color: powder ? deep : shadow, n: s.normal }
       trail.y = t.height(trail.x, trail.z) + .013
       if (!dry && s.snow !== 'wood' && s.snow !== 'metal') this.marks.push(track)
       if (s.snow === 'wood' || s.snow === 'metal') continue
       const intensity = s.snow === 'rock' ? Math.max(plume, .32) : plume
       const amount = intensity * (powder ? 10 : 4.8) * c.view.spray * clamp(load, 0, 1.65) * clamp(s.speed / 8)
+      if (powder) {
+        // The leading shovel carries a sheet of loose snow with it. In a
+        // loaded bank a small part of the sheet rises past the shoulder
+        // before drag leaves the rest of the plume behind the skier.
+        const wash = amount * c.view.powderWash * clamp(s.sink * 6) * (.37 * Math.abs(s.lean) + .16 * s.thump)
+        const a = hash(65, s.tick, side), b = hash(72, s.tick, side)
+        if (a < wash) {
+          const p = mad(patch, s.course, c.ski.length * .38)
+          const spray = (.36 * side - 1.6 * Math.sign(s.lateral)) * b
+          const vel = mad(mad(mul(s.vel, .91 + .22 * b), right, spray), s.normal, 3.6 + 4.6 * a + s.thump)
+          this.chips.push({ tick: s.tick, p, vel, life: .56 + .28 * a, size: .062 + .12 * b, color: mist, cloud: true })
+        }
+      }
       for (let j = 0; j < amount; j++) {
         const a = hash(j, s.tick, side), b = hash(j + 16, s.tick, side), f = hash(j + 39, s.tick, side)
         if (a + j > amount) break
         const dir = (.3 * side - .78 * Math.sign(s.lateral)) * (1 + b * 5) * (.21 + plume)
-        const p = mad(foot, s.course, -.15 - .6 * b)
+        const p = mad(patch, s.course, -.15 - .6 * b)
         const throwSpeed = (.4 + a * (powder ? 6.4 : 4.5)) * (.41 + intensity) + s.thump
         const vel = mad(mad(mul(s.vel, .19 + .61 * b), right, dir), s.normal, throwSpeed)
         const cloud = !dry && !wet && (powder ? f > .24 : f > .73)

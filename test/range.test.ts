@@ -71,6 +71,7 @@ test('pumping beats passive gliding and a constant tuck; flex absorbs the same r
   assert.ok(pump.exit > passive.exit + .5 && pump.exit > tuck.exit + .1)
   for (const run of [passive, pump, flex, tuck]) assert.ok(run.z >= 125)
   assert.ok(passive.air > .15 && flex.air === 0 && flex.compression < passive.compression)
+  assert.ok(flex.minimumPressure > 0 && flex.unweighted === 0)
 })
 
 test('a traverse that runs uphill reverses into switch without reversing the skis', () => {

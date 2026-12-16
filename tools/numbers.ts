@@ -118,9 +118,10 @@ const rows = [names.join(','), ...auditRows.map(row => names.map(n => typeof row
 await writeFile(`${output}/terrain.csv`, rows.join('\n') + '\n')
 await save('terrain', { units: 'm, s, m/s, degrees. lx/lz/ly = first landing. Positive launch angle rises. Normal = impact speed. EFH = equivalent fall height.',
   seed: terrain.seed, metrics, auditRows })
-const poses = ['linked', 'carve', 'rollers', 'powder', 'jump', 'backflip', 'spin', 'offaxis', 'switch', 'park', 'lodge', 'tunnel', 'rail']
-await save('motion', { cadence: 60, units: 'SI, degrees. Eye clearance in m. Framing = max normalized distance from centre, 1 at border. Tip is forward end of board; not tested in switch.',
-  runs: poses.map(id => motion(id, id === 'park' ? 27 : 5.5)) })
+const poses = ['linked', 'carve', 'rollers', 'powder', 'jump', 'backflip', 'frontflip', 'spin', 'offaxis', 'switch', 'park',
+  'lodge', 'tunnel', 'rail', 'nose', 'tail', 'cornice', 'big-cliff', 'quarter', 'wind-wall', 'mountain']
+await save('motion', { cadence: 60, units: 'SI, degrees at 16:9. Eye clearance in m. Framing: maximum normalized distance from centre, 1 at border. POV tips: snow frames with running ends in frustum (tails in switch), not occlusion. Tip framing uses ends in front of the eye only.',
+  runs: poses.map(id => motion(id, id === 'mountain' ? 360 : id === 'park' ? 27 : 5.5)) })
 const results = soak()
 await save('soak', results)
 console.log('Identical minute at', hashes.length, 'cadences. Tested', metrics.reduce((n, s) => n + s.count, 0), 'launches.')

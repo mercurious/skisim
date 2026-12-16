@@ -17,6 +17,8 @@ export function motion(name: string, seconds: number) {
     }
   }
   let head: Vec | undefined, gaze: Vec | undefined, fall: Vec | undefined, up: Vec | undefined, left: Vec | undefined, right: Vec | undefined
+  let center: Vec | undefined, povRight: Vec | undefined, helmet: Vec | undefined
+  let supported = 0, bothVisible = 0, eitherVisible = 0
   while (sim.s.tick * DT < seconds) {
     const s = sim.step(route.steer(sim.s, c, u))
     camera.step(s, c, world)
@@ -30,7 +32,13 @@ export function motion(name: string, seconds: number) {
     if (gaze) record('povDegreesPerFrame', angle(gaze, pov.f))
     if (fall) record('followDegreesPerFrame', angle(fall, follow.f))
     if (up) record('followRollStep', angle(up, follow.u))
-    if (head) record('headStep', length(sub(body.head, head)))
+    if (povRight) record('povRollStep', angle(povRight, pov.r))
+    if (helmet) record('helmetStep', angle(helmet, body.helmet.f))
+    if (head && center) {
+      record('headStep', length(sub(body.head, head)))
+      record('relativeHeadStep', length(sub(sub(body.head, head), sub(s.p, center))))
+    }
+    center = s.p; povRight = pov.r; helmet = body.helmet.f
     head = body.head; gaze = pov.f; fall = follow.f; up = follow.u
     for (const view of [follow, pov]) record('cameraClearance', view.eye.y - world.height(view.eye.x, view.eye.z), true)
     function frame(point: Vec) {
@@ -39,14 +47,25 @@ export function motion(name: string, seconds: number) {
     }
     frame(body.head)
     const [l, r] = body.legs
+    let visible = 0
     for (const leg of body.legs) {
-      const tip = skiPoint(leg, s, c, world, 1)
-      frame(tip); frame(skiPoint(leg, s, c, world, -1)); frame(leg.hand)
+      const tip = skiPoint(leg, s, c, world, 1), tail = skiPoint(leg, s, c, world, -1)
+      frame(tip); frame(tail); frame(leg.hand)
       record('armSpan', length(sub(leg.shoulder, leg.hand)))
       record('legSpan', length(sub(leg.hip, leg.ankle)))
-      const dp = sub(tip, pov.eye)
-      const fy = Math.abs(dot(dp, pov.u) / (Math.tan(DEG * pov.fov * .5) * dot(dp, pov.f)))
-      if (s.mode === 'snow' && !s.switch) record('tipFraming', fy)
+      if (s.mode === 'snow') {
+        const dp = sub(s.switch ? tail : tip, pov.eye)
+        const scale = Math.tan(DEG * pov.fov * .5) * dot(dp, pov.f)
+        if (scale <= 0) continue
+        const extent = Math.max(Math.abs(dot(dp, pov.u)), Math.abs(dot(dp, pov.r)) / (16 / 9)) / scale
+        record('tipFraming', extent)
+        if (extent <= 1) visible++
+      }
+    }
+    if (s.mode === 'snow') {
+      supported++
+      if (visible === 2) bothVisible++
+      if (visible) eitherVisible++
     }
     if (left && right && s.mode === 'snow') {
       record('leftFootStep', length(sub(l.foot, left)))
@@ -59,5 +78,5 @@ export function motion(name: string, seconds: number) {
       record('outsideAdvantage', length(sub(outside.hip, outside.ankle)) - length(sub(inside.hip, inside.ankle)), true)
     }
   }
-  return { name, seconds, peak, when }
+  return { name, seconds, peak, when, povTips: { supported, bothVisible, eitherVisible } }
 }

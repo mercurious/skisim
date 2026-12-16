@@ -13,7 +13,8 @@ const output = 'evidence/inputs'
 await mkdir(output, { recursive: true })
 const lengths: Record<string, number> = { descent: 362, triple: 27, jump: 6, cliff: 5, flat: 5, road: 5, box: 5, shoreline: 7 }
 lengths['keys-back'] = lengths['keys-spin'] = 6
-for (const key of ['backflip', 'spin', 'offaxis', 'switch']) {
+lengths.cornice = lengths['wind-wall'] = lengths.tail = 5
+for (const key of ['backflip', 'frontflip', 'spin', 'offaxis', 'switch']) {
   lengths[key] = 6
   lengths[`${key}-short`] = 7
 }

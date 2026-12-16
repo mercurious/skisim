@@ -10,7 +10,8 @@ const plates = [
   ['06', 'edge-change', 122], ['16', 'edge-pov', 122],
   ['17', 'takeoff', 102], ['18', 'takeoff-pov', 102], ['08', 'grab', 151],
   ['17', 'touchdown', 224], ['18', 'touchdown-pov', 224],
-  ['09', 'spin-open', 210], ['10', 'offaxis', 165], ['10', 'switch-touchdown', 234],
+  ['09', 'spin-open', 210], ['10', 'offaxis', 165], ['10', 'switch-touchdown', 239],
+  ['25', 'cliff-takeoff', 101], ['30', 'cliff-touchdown-pov', 236], ['27', 'wall', 96], ['26', 'nose', 86],
   ['21', 'release', 182], ['21', 'recovery', 274], ['07', 'compression', 182],
 ]
 for (const [n, label, center] of plates) {

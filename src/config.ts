@@ -37,6 +37,7 @@ export const ranges = {
     height: [.98, .86, 1.12, .01], compression: [.39, .18, .48, .01], extension: [.112, .04, .21, .001],
     stiffness: [411, 80, 880, 1], damping: [26, 3, 55, .5], absorption: [.68, .1, 1, .01],
     push: [1.45, 0, 4, .01], pumpRate: [2.5, .5, 6, .01], poleDrive: [5.8, 0, 10, .1],
+    footPressure: [.047, 0, .15, .001], reachSpeed: [2.6, .5, 5, .1],
   },
   ski: {
     length: [1.85, 1.3, 2.2, .01], waist: [.11, .065, .16, .001], sidecut: [20, 10, 45, .1],
@@ -45,6 +46,7 @@ export const ranges = {
     steer: [1.06, .4, 2, .01], pivot: [79, 25, 90, 1], pivotTime: [.115, .04, .44, .005],
     flexStiffness: [50000, 15000, 120000, 100], rebound: [.73, 0, 1, .01],
     planeSpeed: [8.7, 4, 22, .1], crossover: [.086, 0, .18, .001], stance: [.395, .28, .65, .005],
+    pressAngle: [15.5, 4, 25, .5], pressPoint: [.38, .21, .4, .005], pressTime: [.12, .06, .4, .005],
   },
   response: {
     hips: [.089, .025, .26, .001], shoulders: [.11, .025, .35, .001], pitch: [.09, .02, .32, .001],
@@ -53,12 +55,14 @@ export const ranges = {
     gripWarning: [.81, .48, 1, .01], fullSkid: [1.56, 1.12, 3, .01], tailWash: [.22, 0, .48, .01],
     springTime: [.063, .015, .24, .001], spinPivot: [3.2, .5, 7, .1], sinkTime: [.15, .03, .55, .005],
     maxLegForce: [6.5, 3, 10, .1], bottomOut: [.36, .24, .54, .01],
+    torso: [.052, .01, .18, .001], loadLag: [.058, .01, .16, .001], switchLook: [128, -145, 145, 1],
   },
   flight: {
     pitchInertia: [16.2, 7, 34, .1], yawInertia: [6.6, 3, 16, .1], flipRatio: [2.04, 1, 2.9, .01],
     spinRatio: [1.78, 1, 2.8, .01], lever: [.164, .05, .36, .001], throwLever: [.141, .02, .31, .001],
     torqueMemory: [.172, .05, .32, .001], shoulderTransfer: [.61, .1, 1.4, .01], carveTransfer: [.76, 0, 1.3, .01],
     transition: [.36, 0, 1, .01], rollTransfer: [.68, 0, 2, .01], grabReach: [.165, .05, .4, .005],
+    centering: [.016, 0, .05, .001], rampBalance: [.072, 0, .15, .001], wallBalance: [.055, 0, .13, .001],
     spotAngle: [31, 0, 52, 1], spotWindow: [.37, .1, .65, .01], landingAngle: [22, 8, 38, 1],
     cleanHeight: [1.25, .45, 2, .05], crashHeight: [2.72, 1.5, 4.5, .01], reboundLoss: [.83, .4, .98, .01],
     soakTime: [.226, .12, .48, .002], recovery: [1.86, 1.25, 2.5, .01], tumbleFriction: [.79, .35, 1.4, .01],
@@ -74,7 +78,9 @@ export const ranges = {
     bank: [.21, 0, .82, .01], sink: [.19, 0, .55, .01], float: [.215, 0, .65, .01],
     blur: [.28, 0, 1, .01], steady: [0, 0, 1, 1], distance: [4.15, 1.95, 8, .05],
     height: [1.33, .45, 2.6, .01], turnLag: [.19, .03, .65, .005], headSpeed: [440, 145, 720, 5],
-    orbit: [1.18, 0, 2.7, .01], boom: [7.3, 4, 15, .1], replayFov: [46, 30, 79, .5], headDip: [25, 8, 40, .5],
+    orbit: [1.18, 0, 2.7, .01], boom: [7.3, 4, 15, .1], replayFov: [46, 30, 79, .5], headDip: [27, 8, 40, .5],
+    headLag: [.057, .01, .17, .001], airLag: [.029, .01, .11, .001], chaseSpeed: [245, 80, 560, 5],
+    slashDip: [15, 0, 25, .5],
   },
   sound: {
     master: [.77, 0, 1.4, .01], wind: [.7, 0, 1.5, .01], skis: [1, 0, 2, .01],
@@ -87,7 +93,7 @@ export const ranges = {
   view: {
     hour: [16.45, 7, 17.8, .05], haze: [.93, .1, 3, .01], glitter: [.66, 0, 2, .01],
     detail: [1, .4, 1.5, .05], scale: [1, .35, 1.25, .05], autoScale: [1, 0, 1, 1],
-    spray: [1, 0, 2, .01], shadows: [1, 0, 1, 1],
+    spray: [1, 0, 2, .01], powderWash: [1, 0, 2, .01], shadows: [1, 0, 1, 1],
   },
   ...surfaces,
 } as const

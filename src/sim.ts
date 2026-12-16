@@ -1,7 +1,7 @@
 import { DT, defaults, type Settings, type Surface } from './config.ts'
 import type { Intent } from './control.ts'
-import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
-import { support, type Terrain } from './terrain.ts'
+import { DEG, PI, TAU, add, approach, basis, clamp, cross, decay, direction, dot, length, mad, mix, mul, plane, rotate, smooth, trackFrame, unit, v, wrap, type Basis, type Vec } from './math.ts'
+import { sample, support, type Terrain } from './terrain.ts'
 import { trunk } from './props.ts'
 import { Snowfield } from './snow.ts'
 import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from './flight.ts'
@@ -15,6 +15,7 @@ export interface State extends Flight {
   load: number, leftLoad: number, rightLoad: number, leftEdge: number, rightEdge: number
   bend: number, elastic: number, normalSpeed: number, height: number, lateral: number
   butter: number, wheelie: number, plant: number, stroke: number
+  spine: Basis, bodyLoad: number, glance: number
   air: number, lastAir: number, thump: number, efh: number, impactTick: number, falls: number, crash: number
 }
 function initial(world: Terrain, c: Settings, drop: Drop): State {
@@ -34,6 +35,7 @@ function initial(world: Terrain, c: Settings, drop: Drop): State {
     load: pressure, leftLoad: .5 * pressure, rightLoad: .5 * pressure, leftEdge: 0, rightEdge: 0,
     bend: 0, elastic: 0, normalSpeed: dot(vel, n), height: c.body.height + above, lateral: 0,
     butter: 0, wheelie: 0, plant: 0, stroke: 0,
+    spine: frame, bodyLoad: pressure, glance: drop.switch ? 1 : 0,
     air: 0, lastAir: 0, thump: 0, efh: 0, impactTick: -1, falls: 0, crash: 0,
   }
 }
@@ -86,12 +88,31 @@ export class Simulation {
     s.normal = hit.n
     s.ground = hit.h
     s.snow = hit.kind
-    const depth = c[hit.kind].sink / (1 + (s.speed / k.planeSpeed) ** 2)
-    // Probe the bed just ahead of the shovels, not the groove being made at
-    // the boot. Old trenches alter support without recursively cutting deeper.
-    const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
-    const crater = clamp(s.thump, 0, 2) * Math.min(.145, c[hit.kind].sink * .63)
-    s.sink = hit.platform >= 0 ? 0 : approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : c.response.sinkTime)
+    const layer = c[hit.kind].sink
+    if (hit.platform >= 0 || !layer) s.sink = 0
+    else {
+      const depth = layer / (1 + (s.speed / k.planeSpeed) ** 2)
+      // Read old grooves ahead of the brush, never recursively cut deeper.
+      const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
+      const crater = clamp(s.thump, 0, 2) * Math.min(.145, layer * .63)
+      const target = Math.max(depth + crater, prior)
+      let sink = approach(s.sink, target, DT, crater > .001 ? .068 : c.response.sinkTime)
+      // The running end meets a hard patch first. Climb out of the softer
+      // layer over the time it takes the binding to reach that boundary.
+      // A lip with empty space underneath is not a hard patch.
+      if (s.mode === 'snow' && layer > .015) {
+        const reach = .48 * k.length
+        const tip = sample(this.world, s.p.x + reach * s.course.x, s.p.z + reach * s.course.z)
+        const capacity = c[tip.kind].sink
+        if (capacity < sink && tip.h >= hit.h + reach * s.course.y - .06) {
+          // Limit rise by distance, not a time filter: otherwise the ski
+          // can spring clear of its own freshly compacted trench in one tick.
+          const rise = Math.max(target, s.sink) * s.speed * DT / reach
+          sink = Math.max(capacity, Math.min(sink, s.sink - rise))
+        }
+      }
+      s.sink = Math.min(layer + crater, sink)
+    }
     s.height = s.p.y - hit.h + s.sink
     s.normalSpeed = dot(s.vel, hit.n)
     if (s.mode === 'snow') {
@@ -120,6 +141,12 @@ export class Simulation {
         s.falls++; s.crash = 0
       }
     }
+    // The feet align at contact, but the torso has inertia. Keep its response
+    // on the physics clock so both lenses, including rewind, see the same body.
+    const lag = c.response.torso * (s.mode === 'air' ? .27 : 1)
+    s.spine = trackFrame(s.spine, s.frame, decay(DT, lag))
+    s.bodyLoad = approach(s.bodyLoad, s.load, DT, c.response.loadLag)
+    s.glance = approach(s.glance, s.switch && s.mode === 'snow' ? 1 : 0, DT, c.response.shoulders * 1.55)
     this.snow.step(s, c)
     return s
   }
@@ -151,14 +178,19 @@ export class Simulation {
     const spring = (rest - s.height) * n.y * b.stiffness * compliance
     const damping = -vn * b.damping * Math.sqrt(compliance)
     const drive = b.push * Math.max(0, Math.min(9, -s.flexRate - b.pumpRate))
-    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, 0, g * c.response.maxLegForce)
+    // A flexed skier has spare extension. Follow the receding snow with
+    // light foot pressure, fading out at the reach or extension-rate limit.
+    // This reaction acts on the COM too; it is not a visual contact lock.
+    const follow = b.reflex * b.footPressure * gN * flex * smooth(b.height + b.extension, b.height, s.height)
+      * smooth(b.reachSpeed, .5 * b.reachSpeed, vn)
+    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, follow, g * c.response.maxLegForce)
     const support = N / g
     const edge = Math.abs(s.edge), sign = Math.sign(s.edge)
     const engaged = smooth(.02, c.response.edgeBite, edge)
     const pressure = smooth(.03, .72, support)
     const tip = s.fore * (s.switch ? -1 : 1)
     const nose = smooth(.69, .98, Math.abs(tip)) * (1 - smooth(.045, .32, edge))
-    s.wheelie = approach(s.wheelie, nose * Math.sign(tip), DT, .12)
+    s.wheelie = approach(s.wheelie, nose * Math.sign(s.fore), DT, k.pressTime)
     const buttering = nose * smooth(.24, .81, Math.abs(s.twist))
     if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (c.response.spinPivot + speed * .14))
     else {

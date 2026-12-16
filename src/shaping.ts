@@ -59,7 +59,12 @@ export function shape(t: Terrain, id: string, s: Shape): Patch {
   takeoff.landing = angle / DEG
   const deck = distance - (target - drop) / downhill
   const easing = cliff ? 1.65 * (distance - deck) : clamp(deck * .4, 1.4, 4)
-  const ramp = side ? 8 : type === 'pillow' ? 11 : 23
+  // Constant-radius walls avoid a spike in normal acceleration at the
+  // bottom of the transition. Leave a short tangent before the unsupported lip.
+  const radius = side ? 1.52 * speed * speed / g : 0
+  const span = radius * Math.sin(theta), tangent = .42
+  const base = radius * Math.cos(theta) - radius - tangent * q
+  const ramp = side ? span + tangent + 8 : type === 'pillow' ? 11 : 23
   const exit = side ? 6 : 18
   const fade = type === 'pillow' ? 13 : side ? 23 : 31
   const lip = cliff ? 1.64 : .86
@@ -78,6 +83,10 @@ export function shape(t: Terrain, id: string, s: Shape): Patch {
   const finalSlope = downhill + bend * (last - distance)
   const start = -ramp - fade, end = runout + exit + fade
   const section = (d: number) => {
+    if (side && d < -tangent) {
+      const u = Math.max(0, span + tangent + d)
+      return base + radius - Math.sqrt(radius * radius - u * u)
+    }
     const approach = q * d + (q + grade) * easement(-d - .85, ramp)
     if (d <= 0) return approach
     const slope = -drop - downhill * easement(d - deck + .5 * easing, easing)

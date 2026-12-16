@@ -25,7 +25,10 @@ export class TrailMap {
     for (const zone of zones) this.menu.add(new Option(zone.name, String(zone.z)))
     const spots = document.createElement('optgroup')
     spots.label = 'Features'
-    for (const [key, label] of Object.entries({ rail: 'Twin rail', box: 'Slide box', lodge: 'Lodge roof', steps: 'Wooden stairs', tunnel: 'Underpass', road: 'Bridge road', shoreline: 'Boathouse' })) {
+    for (const [key, label] of Object.entries({
+      cornice: 'Summit cornice', 'big-cliff': '20 m cliff', 'wind-wall': 'Wind wall', quarter: 'Park quarter-pipe',
+      rail: 'Twin rail', box: 'Slide box', lodge: 'Lodge roof', steps: 'Wooden stairs', tunnel: 'Underpass', road: 'Bridge road', shoreline: 'Boathouse',
+    })) {
       spots.append(new Option(label, key))
     }
     this.menu.append(spots)

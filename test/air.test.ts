@@ -23,7 +23,7 @@ test('20 m table: translation follows the parabola and tuck rate follows measure
   assert.ok(spin.error / spin.z < .02 && spin.drift / length(spin.momentum) < .01)
   assert.ok(Math.abs(spin.ratio / defaults().flight.flipRatio - 1) < .01)
 })
-for (const name of ['backflip', 'spin', 'offaxis', 'switch']) {
+for (const name of ['backflip', 'frontflip', 'spin', 'offaxis', 'switch']) {
   test(`${name}: full setting lands; a quarter turn short crashes`, t => {
     const spec = line(name), run = new Session(spec.terrain, spec.drop)
     let lowest = 1, yaw = 0, last = 0, airborne = false, grabFrames = 0
@@ -54,6 +54,7 @@ for (const name of ['backflip', 'spin', 'offaxis', 'switch']) {
     assert.ok(full.rateError < .01 * length(full.momentum))
     assert.ok(Math.abs(short.raw - 90) < 7 && short.landing === 'crash')
     if (name === 'backflip') assert.ok(lowest < -.95 && full.flip < -300 && grabFrames > .5 * HZ)
+    if (name === 'frontflip') assert.ok(lowest < -.95 && full.flip > 400 && !full.switch)
     if (name === 'spin') assert.ok(Math.abs(yaw - 360) < 14 && lowest > .68)
     if (name === 'offaxis') assert.ok(lowest < -.52 && full.spin > 160 && full.flip > 300 && full.switch)
     if (name === 'switch') assert.ok(spec.drop.switch && !full.switch && Math.abs(yaw - 180) < 13)

@@ -61,9 +61,11 @@ async function seating(id: string) {
 }
 const selection = process.argv.slice(2)
 const result = []
-for (const id of selection.length ? selection : ['descent', 'triple', 'linked', 'rollers', 'carve', 'powder', 'smear', 'ice', 'storm']) {
+for (const id of selection.length ? selection : ['descent', 'triple', 'linked', 'rollers', 'carve', 'powder', 'smear', 'ice', 'storm',
+  'nose', 'tail', 'quarter', 'wind-wall', 'big-cliff', 'cornice']) {
   const r = await seating(id)
   result.push(r); console.log(id, r.contacts, r.highest.toFixed(4), r.highAt, r.worst.toFixed(4), r.lowAt, r.loose)
+  if (r.loose) throw new Error(`${id}: ${r.loose} loaded skis above 3 cm clearance; worst at ${r.highAt}`)
 }
 if (!selection.length) await writeFile('evidence/numbers/mesh-contact.json', JSON.stringify({
   units: 'Signed minimum normal gap (m), both edges across 21 sections of each loaded ski; positive means daylight, negative means penetration. 60 Hz. Elevated decks excluded.', result,

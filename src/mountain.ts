@@ -150,10 +150,11 @@ export class Mountain implements Terrain {
     return this.works?.earth(x, z, h) ?? h
   }
   kind(x: number, z: number, h: number, dx: number, dz: number): Surface {
+    const pitch = dx * dx + dz * dz
+    if (pitch > 5.3 && h > 80) return 'rock'
     const patches = this.buckets.get(Math.floor(z / 64)) ?? empty
     for (const f of patches) if (coverage(f, x, z) > .48) return f.surface
     const r = this.row(z), edge = x - r.center, w = Math.abs(edge)
-    const pitch = dx * dx + dz * dz
     const wind = .57 * Math.cos(.065 * x + .008 * z + this.phase[1]) + .32 * Math.sin(x * .021 - .045 * z + this.phase[4])
     const aspect = dx * .68 - .42 * dz + wind
     if (pitch > 1.75 && h > 80) return 'rock'

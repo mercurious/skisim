@@ -47,7 +47,8 @@ export class Snowfield {
     const pivot = Math.abs(Math.sin(s.attack + s.butter))
     const skid = smooth(.11, 4, Math.abs(s.slip))
     const powder = smooth(.036, .32, snow.sink)
-    const breadth = .055 + .15 * powder + .37 * pivot + .08 * skid
+    const excavated = Math.max(powder, smooth(.012, .068, crush))
+    const breadth = .055 + .184 * excavated + .37 * pivot + .08 * skid
     const pigment = .085 + .2 * skid + .17 * powder
     let entry: Entry | undefined
     if (this.recording) {
@@ -58,7 +59,7 @@ export class Snowfield {
     const f = s.frame.f, r = s.frame.r, stance = c.ski.stance * .5 * (1 + .17 * Math.abs(s.lean))
     const d = Math.max(.001, Math.hypot(f.x, f.z))
     const dx = f.x / d, dz = f.z / d
-    const half = (.215 + .52 * powder) * d
+    const half = (.215 + .52 * excavated) * d
     for (const sign of [-1, 1]) {
       const shift = sign * stance + Math.sign(s.edge) * (s.switch ? -.034 : .034)
       const x = s.p.x + r.x * shift + f.x * sign * s.lean * .077

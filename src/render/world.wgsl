@@ -184,12 +184,17 @@ fn iceCrack(p:vec2f) -> f32 {
     let grain = (micro.rg-.5)*.33+(crystal.rg-.5)*.63;
     let trough = sin(p.z*5.7+p.x*2.7+sh*9.+deposit*4.);
     let flute = (trough*.19+sh)*smoothstep(.32,.81,deposit);
-    let wind = vec3f(grain.x+.31*sh+.39*flute,0.,grain.y+.64*sh+.85*flute);
+    // Thin wind-scoured lips and clumps between the metre-scale swales
+    // and individual crystals. Fixed in world space, even when banking.
+    let scallop = field(drift*vec2f(1.48,3.93)+.14*ridges.a,lod-1.7).a;
+    let cut = smoothstep(.365,.56,scallop)-smoothstep(.56,.676,scallop);
+    let relief = (cut-.4)*(1.-smoothstep(9.,42.,dist))*select(.63,1.,kind!=0);
+    let wind = vec3f(grain.x+.31*sh+.39*flute+.22*relief,0.,grain.y+.64*sh+.85*flute+.38*relief);
     var textureScale = .255;
     if (kind == 0) { textureScale = .14; }
     if (kind == 2) { textureScale = .265; }
     n = normalize(n+wind*textureScale*g.opts.y);
-    let brushed = .113*sh+(deposit-.5)*.114+(micro.b-.5)*.118+.065*flute;
+    let brushed = .171*sh+(deposit-.5)*.132+(micro.b-.5)*.153+.083*flute+.064*relief;
     albedo = vec3f(.993,.992,1.)*(1.+brushed*g.opts.y);
     if (kind == 0) {
       let line = p.x+.091*sin(p.z*.115)+.006*sin(p.z*.6);
@@ -233,9 +238,9 @@ fn iceCrack(p:vec2f) -> f32 {
     if (kind == 14) {
       albedo = vec3f(.24,.24,.272)*(.58+.59*deposit+.34*micro.b);
     }
-    if (rock>.001 || (p.y>130. && n.y<.78)) {
-      let stone = granite(p,n,lod);
-      let shell = smoothstep(.12,.75,rock+(.754-n.y)*1.98+.46*sh);
+    if (rock>.001) {
+      let stone = granite(p,normalize(i.normal),lod);
+      let shell = smoothstep(.06,.76,rock+.36*sh);
       albedo = mix(albedo,stone.rgb,shell*(1.-stone.a));
       occ *= 1.-.19*shell*smoothstep(.3,.76,1.-deposit);
     }
@@ -254,7 +259,7 @@ fn iceCrack(p:vec2f) -> f32 {
       occ *= 1.-.216*exp(-dot(under,under)*2.74)*g.feet.w;
     }
     let sparkle = pow(max(0.,dot(normalize(l-ray),n)),mix(67.,171.,ice));
-    let sparkleMask = smoothstep(.81,.974,crystal.b+.132*micro.r);
+    let sparkleMask = smoothstep(.802,.956,max(crystal.b,micro.g)+.103*micro.r);
     let glint = sparkleMask*(.185+.78*pow(1.-abs(dot(ray,n)),2.))*(1.-smoothstep(11.,43.,dist));
     spec += sun*(vec3f(1.,.954,.844)*sparkle*mix(.078,.497,ice)+vec3f(g.opts.x*glint))*(1.-rock);
   } else if (kind == -9) {

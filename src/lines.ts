@@ -1,6 +1,6 @@
 import { DT, type Settings } from './config.ts'
 import { neutral, type Intent } from './control.ts'
-import { TAU, smooth } from './math.ts'
+import { DEG, TAU, smooth } from './math.ts'
 import { pilot } from './pilot.ts'
 import { Mountain } from './mountain.ts'
 import { descent, parkLine, dropAt } from './descent.ts'
@@ -17,6 +17,16 @@ export interface LineSpec {
   steer: (s: State, c: Settings, out: Intent) => Intent
 }
 export function line(name: string, seed = 1949): LineSpec {
+  if (name === 'cornice' || name === 'big-cliff' || name === 'quarter' || name === 'wind-wall') {
+    const terrain = new Mountain(seed)
+    const id = name === 'cornice' ? 'ridge' : name === 'big-cliff' ? 'band-6' : name === 'quarter' ? 'park-wall' : name
+    const site = terrain.takeoffs.find(f => f.id === id)!
+    const wind = name === 'wind-wall'
+    const drop = site.alongX
+      ? { x: site.x - 20, z: site.z, yaw: DEG * (wind ? 121 : 108), speed: wind ? 20.5 : 18.5 }
+      : { x: site.x, z: site.z - 25, speed: name === 'cornice' ? 12 : 14.5 }
+    return { label: name, terrain, drop, steer: (_, __, out) => out }
+  }
   const spots: Record<string, Drop> = {
     rail: { x: railX, z: 3700, speed: 13.5 }, box: { x: boxX, z: 3745, speed: 13.9 },
     lodge: { x: roofX, z: 5073, speed: 16 }, steps: { x: stairsX, z: 5140, speed: 13 },
@@ -34,6 +44,15 @@ export function line(name: string, seed = 1949): LineSpec {
     if (!z) return descent(m)
     const x = name === 'gully' ? -121 : name === 'pillows' ? -72 : m.center(z)
     return descent(m, { ...dropAt(m, x, z), speed: 14.7 })
+  }
+  if (name === 'nose' || name === 'tail') {
+    const m = new Mountain(seed)
+    return { label: 'Piste press', terrain: m, drop: { x: m.center(2665), z: 2665, speed: 14.7 }, steer(s, _, out) {
+      const sec = s.tick * DT
+      out.fore = (name === 'nose' ? 1 : -1) * smooth(.42, .75, sec) * smooth(2.36, 2.2, sec)
+      out.twist = .95 * smooth(.62, .91, sec) * smooth(2.28, 2.04, sec)
+      return out
+    } }
   }
   const t = range(seed)
   const lane = (label: string, x: number, speed: number, terrain = t): LineSpec => ({

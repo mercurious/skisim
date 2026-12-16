@@ -190,7 +190,7 @@ export class Renderer {
     this.forest.prepare(world, s.p, view, w / h)
     const mesh = this.mesh
     mesh.clear()
-    drawRider(mesh, body, s, c, world, camera.lens === 'pov')
+    const visibleRider = drawRider(mesh, body, s, c, world, camera.lens === 'pov')
     this.rider.upload(d, mesh, true)
     mesh.clear()
     this.traces.tracks(mesh, s)
@@ -222,7 +222,7 @@ export class Renderer {
       colorAttachments: [{ view: this.image!.createView(), loadOp: 'clear', storeOp: 'store' }],
       depthStencilAttachment: { view: this.depth!.createView(), depthLoadOp: 'clear', depthClearValue: 0, depthStoreOp: 'discard' } })
     main.setPipeline(this.scene); main.setBindGroup(0, this.frameGroup); main.setBindGroup(1, this.material)
-    this.rider.draw(main); this.trail.draw(main)
+    this.rider.draw(main, 1, 0, visibleRider); this.trail.draw(main)
     this.town!.draw(main, s.p.z, false)
     land.draw(main, view, w / h, false)
     main.setPipeline(this.foliage); this.forest.draw(main, false)

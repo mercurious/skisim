@@ -1,9 +1,9 @@
 import { DT, HZ } from '../src/config.ts'
 import { neutral, shape } from '../src/control.ts'
 import { descent } from '../src/descent.ts'
-import { along, dot, length, random, smooth } from '../src/math.ts'
+import { along, dot, length, random } from '../src/math.ts'
 import { Mountain, bottom } from '../src/mountain.ts'
-import { footFrame } from '../src/pose.ts'
+import { footFrame, skiPoint } from '../src/pose.ts'
 import { floorAt } from '../src/works.ts'
 import { Simulation, energy, type State } from '../src/sim.ts'
 
@@ -64,13 +64,18 @@ export function soak(seconds = 1200, seed = 1949) {
       for (const side of [-1, 1]) {
         if ((side < 0 ? s.leftLoad : s.rightLoad) < .05) continue
         const { foot, frame } = footFrame(s, c, m, side)
-        const sign = s.switch ? -1 : 1
-        const pivot = .38 * c.ski.length * Math.sign(s.wheelie) * sign * smooth(.002, .09, Math.abs(s.wheelie) * .27)
-        // Evaluate both edges of the actual underside, not the centre of mass.
+        // Inspect both edges at the binding and across the running length.
+        // A press can move support from the waist right into the rocker.
+        const board = { foot, frame, load: side < 0 ? s.leftLoad : s.rightLoad }
+        const pressed = Math.abs(s.wheelie) >= .01
         let gap = Infinity
-        for (const edge of [-.5, .5]) {
-          const p = along(foot, frame, edge * c.ski.waist, -.006, pivot)
-          gap = Math.min(gap, p.y + s.sink - floorAt(m, p.x, p.z, s.platform))
+        for (let j = -12; j <= 12; j += pressed ? 1 : 3) {
+          const u = j / 12, station = skiPoint(board, s, c, m, u)
+          const width = (c.ski.waist + .032 * u ** 2) * (Math.abs(j) === 12 ? .62 : 1)
+          for (const edge of [-.5, .5]) {
+            const p = along(station, frame, edge * width, -.006, 0)
+            gap = Math.min(gap, p.y + s.sink - floorAt(m, p.x, p.z, s.platform))
+          }
         }
         contacts++
         if (Math.abs(gap) > maxGap) { maxGap = Math.abs(gap); highest = describe(s) }

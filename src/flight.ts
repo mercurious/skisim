@@ -1,6 +1,6 @@
 import { DT, type Settings } from './config.ts'
 import type { Intent } from './control.ts'
-import { DEG, UP, add, approach, basis, blend, clamp, cross, decay, dot, length, local, mad, mix, mul, plane, smooth, sub, turn, unit, v, type Basis, type Vec } from './math.ts'
+import { DEG, UP, add, along, approach, basis, blend, clamp, cross, decay, dot, length, local, mad, mix, mul, plane, smooth, sub, turn, unit, v, type Basis, type Vec } from './math.ts'
 import type { State } from './sim.ts'
 import { sample, support, type Ground, type Terrain } from './terrain.ts'
 
@@ -31,9 +31,11 @@ export function torque(s: State, c: Settings, travel: Vec) {
   const sign = s.switch ? -1 : 1
   const lip = Math.asin(clamp(dot(sub(s.normal, s.contact.u), travel), -.8, .8)) / DT
   s.lipRate = approach(s.lipRate, clamp(lip, -2.8, 2.8), DT, .064)
-  const ramp = clamp(travel.y, -.26, .65)
+  const ramp = clamp(travel.y, -.13, .65)
   const arm = a.lever * s.fore + a.throwLever * (s.pitch + .055 * clamp(s.pitchRate, -6, 6))
-  const centering = sign * b.reflex * (.016 + .072 * ramp)
+  // On an upturned wall the skier needs to reach farther over the shovels.
+  // This is a lever arm in metres, effective only while the snow pushes back.
+  const centering = sign * b.reflex * (a.centering + a.rampBalance * ramp + a.wallBalance * smooth(.43, .73, travel.y))
   const push = 1 + Math.min(.46, s.stroke * .081)
   const moment = b.mass * G * a.torqueMemory
   const flip = (arm * push + centering) * moment + sign * a.pitchInertia * s.lipRate * a.transition
@@ -68,6 +70,7 @@ export function freeFall(s: State, c: Settings, input: Intent) {
   s.p.y -= .5 * g * DT * DT
   s.vel = v(s.vel.x, s.vel.y - g * DT, s.vel.z)
   s.lean = approach(s.lean, 0, DT, .22)
+  s.wheelie = approach(s.wheelie, 0, DT, c.ski.pressTime)
   const speed = DT / a.grabReach
   s.grabL += clamp(input.left - s.grabL, -speed, speed)
   s.grabR += clamp(input.right - s.grabR, -speed, speed)
@@ -155,13 +158,25 @@ export function land(s: State, c: Settings, hit: Ground) {
   s.soak = Math.min(.28, .068 * s.thump)
 }
 
-function scatter(s: State, world: Terrain, g: number) {
+export function collapse(s: State, c: Settings) {
+  if (s.mode !== 'crash') return 0
+  return smooth(0, .24, s.crash) * (1 - smooth(c.flight.recovery - .43, c.flight.recovery, s.crash))
+}
+export function freeBoot(s: State, c: Settings, side: number, stance: number, fold: number, grab: number) {
+  return along(s.p, s.frame, side * stance * (.47 - .17 * fold), -c.body.height + .52 * fold + .084 * grab, .26 * fold)
+}
+function scatter(s: State, c: Settings, world: Terrain) {
   if (!s.loose.length) {
-    s.loose = [-1, 1].map(side => ({ p: mad(s.p, s.frame.r, side * .24), vel: add(s.vel, local(s.frame, side * 2, 2.2, side * 1.9)), frame: s.frame, spin: side * 4.5 }))
+    const stance = c.ski.stance * (1 + .17 * Math.abs(s.lean))
+    const fold = Math.max(.72, s.flex)
+    s.loose = [-1, 1].map(side => ({
+      p: freeBoot(s, c, side, stance, fold, 0), vel: add(s.vel, local(s.frame, side * 2, 2.2, side * 1.9)),
+      frame: turn(s.frame, s.frame.r, .19 * fold), spin: side * 4.5,
+    }))
   }
   s.loose = s.loose.map(item => {
     const p = mad(item.p, item.vel, DT), hit = sample(world, p.x, p.z)
-    let vel = v(item.vel.x, item.vel.y - g * DT, item.vel.z)
+    let vel = v(item.vel.x, item.vel.y - c.body.gravity * DT, item.vel.z)
     let frame = turn(item.frame, UP, item.spin * DT), spin = item.spin
     if (p.y < hit.h + .022) {
       p.y = hit.h + .022
@@ -197,7 +212,7 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   s.p.y = Math.max(s.p.y, bed + floor)
   s.course = unit(plane(s.vel, s.normal), s.course)
   s.load = s.leftLoad = s.rightLoad = s.pressure = 0
-  if (s.crash > .29 && rise < .94) scatter(s, world, b.gravity)
+  if (s.crash > .29 && rise < .94) scatter(s, c, world)
   const amount = length(s.tumble)
   const rigid = turn(s.frame, unit(s.tumble), amount * DT)
   const straight = basis(s.normal, s.course)

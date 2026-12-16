@@ -9,7 +9,6 @@ export const smooth = (a: number, b: number, x: number) => {
 export const decay = (dt: number, tau: number) => 1 - Math.exp(-dt / tau)
 export const approach = (a: number, b: number, dt: number, tau: number) => mix(a, b, decay(dt, tau))
 export const wrap = (x: number) => x - TAU * Math.floor((x + PI) / TAU)
-export const angleMix = (a: number, b: number, t: number) => a + wrap(b - a) * t
 export function hash(i: number, j: number, seed: number) {
   let v = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041)
   v = Math.imul(v ^ (v >>> 13), 1274126177)
@@ -53,4 +52,23 @@ export const local = (b: Basis, x: number, y: number, z: number) => mad(mad(mul(
 export const along = (p: Vec, b: Basis, x: number, y: number, z: number) => add(p, local(b, x, y, z))
 export function turn(b: Basis, axis: Vec, rad: number): Basis {
   return basis(unit(rotate(b.u, axis, rad)), rotate(b.f, axis, rad))
+}
+
+// Shortest rotation of an orthonormal frame. Limiting just the gaze vector
+// leaves roll unbounded when an inverted skier looks through the horizon.
+export function trackFrame(a: Basis, b: Basis, response: number, limit = PI) {
+  if (response === 1 && limit >= PI) return b
+  const skew = add(add(cross(a.r, b.r), cross(a.u, b.u)), cross(a.f, b.f))
+  const sine = length(skew), cosine = dot(a.r, b.r) + dot(a.u, b.u) + dot(a.f, b.f) - 1
+  const angle = Math.atan2(sine, cosine)
+  if (angle < 1e-8) return b
+  let axis: Vec
+  if (sine > 1e-8) axis = mul(skew, 1 / sine)
+  else {
+    // At a half-turn A+B projects onto the one unchanged axis.
+    const r = add(a.r, b.r), u = add(a.u, b.u), f = add(a.f, b.f)
+    const larger = dot(r, r) > dot(u, u) ? r : u
+    axis = unit(dot(larger, larger) > dot(f, f) ? larger : f)
+  }
+  return turn(a, axis, Math.min(limit, angle * response))
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { audit } from '../src/audit.ts'
 import { neutral } from '../src/control.ts'
 import { parkLine } from '../src/descent.ts'
+import { line } from '../src/lines.ts'
 import { Mountain, bottom, vertical } from '../src/mountain.ts'
 import { DEG } from '../src/math.ts'
 import { sample } from '../src/terrain.ts'
@@ -45,6 +46,21 @@ test('short and long entries reach the sloping aprons at cliffs and park jumps',
     }
   }
   t.diagnostic(`Largest equivalent fall height: ${worst} m`)
+})
+
+test('the actual skier rides the cliff, cornice and both walls from their map run-ins', () => {
+  for (const seed of [1949, 1, 2, 44, 89, 342, 7548, 810021, 402177]) {
+    for (const id of ['big-cliff', 'cornice', 'wind-wall', 'quarter']) {
+      const spec = line(id, seed), sim = new Simulation(spec.terrain, spec.drop), u = neutral()
+      let peak = 0
+      while (sim.s.tick < HZ * 6 && sim.s.impactTick < 0) {
+        const s = sim.step(u)
+        peak = Math.max(peak, s.pressure)
+      }
+      assert.ok(peak < 4 && sim.s.lastAir > (id === 'cornice' ? 1 : 1.7), `${id} seed ${seed}`)
+      assert.equal(sim.s.landing, 'clean', `${id} seed ${seed}`)
+    }
+  }
 })
 
 test('the three tables link from one drop, without speed resets', t => {

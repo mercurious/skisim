@@ -60,16 +60,18 @@ export function linked() {
 export function roller(mode: 'passive' | 'flex' | 'pump' | 'tuck') {
   const sim = new Simulation(range(1949, 5), { x: 55, z: 0, speed: 14.5 })
   const u = neutral()
-  let air = 0, compression = 0, highest = 0
+  let air = 0, compression = 0, highest = 0, minimumPressure = Infinity, unweighted = 0
   while (sim.s.p.z < 125 && sim.s.tick < 20 * HZ) {
     const phase = (sim.s.p.z - wave.start) * TAU / wave.period
     u.flex = mode === 'pump' ? .48 + .41 * Math.sin(phase - .65) : mode === 'flex' ? .67 : mode === 'tuck' ? 1 : 0
     const s = sim.step(u)
     if (s.mode === 'air') air += DT
+    minimumPressure = Math.min(minimumPressure, s.pressure)
+    if (!s.pressure) unweighted += DT
     compression = Math.max(compression, s.load)
     highest = Math.max(highest, s.height)
   }
-  return { exit: sim.s.speed, air, compression, highest, z: sim.s.p.z }
+  return { exit: sim.s.speed, air, compression, highest, minimumPressure, unweighted, z: sim.s.p.z }
 }
 export function powder(speed: number) {
   const sim = new Simulation(slope(5, 'powder'), { x: 0, z: 0, speed })
