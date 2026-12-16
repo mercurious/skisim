@@ -56,24 +56,24 @@ export class Camera {
     return { yaw, slope, bank, load, lift, fov, elevation, active, eyeY, headFrame }
   }
   step(s: State, c: Settings, world: Terrain) {
-    const p = c.camera
+    const p = c.camera, m = c.cameraMotion
     const dt = this.active ? DT : 100
     const air = s.mode === 'air'
     const angle = heading(s.speed > 1 ? s.vel : s.course)
-    const turnLag = p.turnLag * (air ? 1.9 : 1)
+    const turnLag = p.turnLag * (air ? m.flightTurnLag : 1)
     const maxTurn = p.chaseSpeed * DEG * dt
     this.yaw += clamp(wrap(angle - this.yaw) * decay(dt, turnLag), -maxTurn, maxTurn)
     const f = direction(this.yaw)
-    const ahead = 6 + s.speed * .25
+    const ahead = m.preview + s.speed * m.previewTime
     const drop = world.height(s.p.x + f.x * ahead, s.p.z + f.z * ahead) - s.ground
     const grade = Math.atan2(drop, ahead)
-    const slope = clamp(air ? mix(grade, Math.atan2(s.vel.y, Math.hypot(s.vel.x, s.vel.z)), .45) : grade, -1, .42)
-    this.slope = approach(this.slope, slope, dt, air ? .39 : .164)
-    this.bank = approach(this.bank, air ? 0 : -s.lean * p.bank, dt, air ? .34 : .15)
-    this.load = approach(this.load, clamp(s.load - 1, 0, 2), dt, s.load > 1.1 ? .068 : .13)
-    this.lift = approach(this.lift, clamp(1 - s.load), dt, air ? .18 : .11)
-    this.elevation = approach(this.elevation, -p.sink * this.load + p.float * this.lift, dt, .056)
-    this.fov = approach(this.fov, p.speedFov * smooth(4, 36, s.speed), dt, .39)
+    const slope = clamp(air ? mix(grade, Math.atan2(s.vel.y, Math.hypot(s.vel.x, s.vel.z)), m.flightPitch) : grade, -1, .42)
+    this.slope = approach(this.slope, slope, dt, air ? m.flightGradeLag : m.gradeLag)
+    this.bank = approach(this.bank, air ? 0 : -s.lean * p.bank, dt, air ? m.bankRelease : m.bankLag)
+    this.load = approach(this.load, clamp(s.load - 1, 0, m.peakLoad), dt, s.load > 1.1 ? m.sinkLag : m.reboundLag)
+    this.lift = approach(this.lift, clamp(1 - s.load), dt, air ? m.airFloatLag : m.floatLag)
+    this.elevation = approach(this.elevation, -p.sink * this.load + p.float * this.lift, dt, m.heightLag)
+    this.fov = approach(this.fov, p.speedFov * smooth(m.fieldStart, m.fieldFull, s.speed), dt, m.fieldLag)
     const predicted = this.eyeY + s.vel.y * DT
     this.eyeY = approach(predicted, s.p.y, dt, .094 - .045 * Math.min(1, this.load))
     const slopeF = rotate(f, direction(this.yaw + Math.PI / 2), -this.slope)
@@ -85,7 +85,7 @@ export class Camera {
       // Look through a smear but keep the downhill edge in peripheral view.
       // In a compression the runout ahead is flatter than the ski underneath.
       const under = Math.asin(clamp(s.course.y, -1, 1))
-      const dip = p.slashDip * DEG * smooth(.29, .94, Math.abs(s.attack)) + .78 * (this.slope - under)
+      const dip = p.slashDip * DEG * smooth(.29, .94, Math.abs(s.attack)) + m.lookDownhill * (this.slope - under)
       if (dip) desired = basis(rotate(desired.u, desired.r, dip), rotate(desired.f, desired.r, dip))
       // In a sustained press the torso comes around with the skis. A
       // heading-only camera would look through the uphill shoulder at 180°.
@@ -103,7 +103,7 @@ export class Camera {
     this.active = true
   }
   view(s: State, c: Settings, world: Terrain, head: Vec, aspect: number): View {
-    const cfg = c.camera
+    const cfg = c.camera, m = c.cameraMotion
     if (!this.active) this.step(s, c, world)
     const right = direction(this.yaw + Math.PI / 2)
     const horizon = direction(this.yaw)
@@ -133,22 +133,22 @@ export class Camera {
     if (this.lens === 'pov') {
       const body = this.headFrame
       // At a switch takeoff look out over the leading shoulder, not through it.
-      const eye = mad(mad(head, body.f, .035 + .146 * s.glance), body.u, this.elevation * .45)
+      const eye = mad(mad(head, body.f, .035 + .146 * s.glance), body.u, this.elevation * m.headTravel)
       eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
       world.works?.lens(eye, s.p)
-      const gaze = rotate(body.f, body.r, (cfg.headDip - 7 * this.lift - this.fov * .17) * DEG)
+      const gaze = rotate(body.f, body.r, (cfg.headDip - m.airDipRelief * this.lift - this.fov * .17) * DEG)
       const r = rotate(body.r, gaze, this.bank)
       fov = cfg.povFov + this.fov + extra
       return { eye, r, f: gaze, u: cross(gaze, r), fov, blur }
     }
     const center = v(s.p.x, this.eyeY + .07, s.p.z)
-    const distance = cfg.distance + .78 * this.lift - .16 * this.load
+    const distance = cfg.distance + m.chaseLift * this.lift - m.chaseLoad * this.load
     const eye = mad(mad(center, forward, -distance), up, cfg.height + this.elevation)
     clearSight(world, center, eye)
     world.works?.lens(eye, s.p)
     const gaze = unit(sub(center, eye))
     const wall = smooth(.45, .8, s.spine.f.y * (s.switch ? -1 : 1)) * (1 - this.lift)
-    const room = 8.2 + this.lift * 1.5 - 6.4 * smooth(.11, .42, this.slope) - 4.4 * wall
+    const room = m.leadAngle + this.lift * m.airborneLead - 6.4 * smooth(.11, .42, this.slope) - m.wallCorrection * wall
     const aim = rotate(gaze, right, -room * DEG)
     const r = unit(rotate(unit(cross(UP, aim)), aim, this.bank))
     return { eye, r, u: cross(aim, r), f: aim, fov, blur }

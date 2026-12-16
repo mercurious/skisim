@@ -26,26 +26,26 @@ export function atRest(frame: Basis, c: Settings): Flight {
 // balance over the last fraction of a second replaces a commanded trick rate.
 export function torque(s: State, c: Settings, travel: Vec) {
   if (s.pressure < .025) return
-  const a = c.flight, b = c.body
+  const { flight: a, body: b, rotation: r } = c
   const G = s.pressure * b.gravity
   const sign = s.switch ? -1 : 1
   const lip = Math.asin(clamp(dot(sub(s.normal, s.contact.u), travel), -.8, .8)) / DT
-  s.lipRate = approach(s.lipRate, clamp(lip, -2.8, 2.8), DT, .064)
+  s.lipRate = approach(s.lipRate, clamp(lip, -r.lipLimit, r.lipLimit), DT, r.lipLag)
   const ramp = clamp(travel.y, -.13, .65)
-  const arm = a.lever * s.fore + a.throwLever * (s.pitch + .055 * clamp(s.pitchRate, -6, 6))
+  const arm = a.lever * s.fore + a.throwLever * (s.pitch + r.throwLead * clamp(s.pitchRate, -6, 6))
   // On an upturned wall the skier needs to reach farther over the shovels.
   // This is a lever arm in metres, effective only while the snow pushes back.
   const centering = sign * b.reflex * (a.centering + a.rampBalance * ramp + a.wallBalance * smooth(.43, .73, travel.y))
-  const push = 1 + Math.min(.46, s.stroke * .081)
+  const push = 1 + Math.min(r.pushLimit, s.stroke * r.pushGain)
   const moment = b.mass * G * a.torqueMemory
   const flip = (arm * push + centering) * moment + sign * a.pitchInertia * s.lipRate * a.transition
   const turnRate = s.lateral / Math.max(2, s.speed)
-  const grip = clamp(c[s.snow].grip * .71) * clamp(s.pressure * 1.35) * (1 - .43 * s.yield)
-  const shoulder = a.yawInertia * grip * (a.shoulderTransfer * s.twistRate + .52 * s.twist)
-  const roll = -a.pitchInertia * a.rollTransfer * sign * (s.lean * .45 + s.twist * arm * 4.8 + .27 * s.edge)
+  const grip = clamp(c[s.snow].grip * r.edgeCouple) * clamp(s.pressure * r.pressureCouple) * (1 - r.slipLoss * s.yield)
+  const shoulder = a.yawInertia * grip * (a.shoulderTransfer * s.twistRate + r.windMoment * s.twist)
+  const roll = -a.pitchInertia * a.rollTransfer * sign * (s.lean * r.leanRoll + s.twist * arm * r.windRoll + r.edgeRoll * s.edge)
   // An upright shoulder wind applies a vertical couple, not necessarily a
   // couple normal to the transition. Resolve it in the current ski frame.
-  const rate = decay(DT, a.torqueMemory), unwind = decay(DT, a.torqueMemory * .55)
+  const rate = decay(DT, a.torqueMemory), unwind = decay(DT, a.torqueMemory * r.unwindTime)
   const torso = unit(blend(s.normal, UP, b.reflex))
   const spin = a.yawInertia * a.carveTransfer * turnRate + shoulder * dot(torso, s.frame.u)
   s.set = v(mix(s.set.x, flip + shoulder * dot(torso, s.frame.r), rate),
@@ -64,20 +64,20 @@ export function lift(s: State) {
 }
 
 export function freeFall(s: State, c: Settings, input: Intent) {
-  const a = c.flight, g = c.body.gravity
+  const a = c.flight, g = c.body.gravity, r = c.rotation
   s.air += DT
   s.p = mad(s.p, s.vel, DT)
   s.p.y -= .5 * g * DT * DT
   s.vel = v(s.vel.x, s.vel.y - g * DT, s.vel.z)
-  s.lean = approach(s.lean, 0, DT, .22)
+  s.lean = approach(s.lean, 0, DT, r.leanRelease)
   s.wheelie = approach(s.wheelie, 0, DT, c.ski.pressTime)
   const speed = DT / a.grabReach
   s.grabL += clamp(input.left - s.grabL, -speed, speed)
   s.grabR += clamp(input.right - s.grabR, -speed, speed)
   const grab = Math.max(s.grabL, s.grabR)
-  if (grab < .91) s.reach = approach(s.reach, input.pitch, DT, .061)
-  const fold = Math.max(s.flex, .76 * grab)
-  const arms = clamp(.76 * s.flex + .24 * Math.abs(s.twist) + .42 * grab)
+  if (grab < .91) s.reach = approach(s.reach, input.pitch, DT, r.reachLag)
+  const fold = Math.max(s.flex, r.grabFold * grab)
+  const arms = clamp(r.tuckPull * s.flex + r.armPull * Math.abs(s.twist) + r.grabPull * grab)
   s.transverse = mix(a.pitchInertia, a.pitchInertia / a.flipRatio, fold)
   s.axial = mix(a.yawInertia, a.yawInertia / a.spinRatio, arms)
 
@@ -100,13 +100,13 @@ function facing(b: Basis, normal: Vec, course: Vec) {
   return { backwards, target, angle: Math.acos(clamp(cosine, -1, 1)) }
 }
 export function spot(s: State, c: Settings) {
-  const a = c.flight
+  const a = c.flight, r = c.rotation
   const closing = -s.normalSpeed
   const left = (s.height - c.body.height) * s.normal.y / Math.max(.05, closing)
-  const air = smooth(0, .16, s.air)
+  const air = smooth(0, r.trimOnset, s.air)
   const opening = smooth(.83, .19, Math.max(s.flex, s.grabL, s.grabR))
   const see = smooth(a.spotWindow, 0, left) * smooth(.05, 1.25, closing) * c.body.reflex * opening
-  let correction = local(s.rigid, .114 * s.pitch, -.265 * s.twist, -.108 * s.edge)
+  let correction = local(s.rigid, r.pitchTrim * s.pitch, -r.twistTrim * s.twist, -r.edgeTrim * s.edge)
   if (see > .001) {
     const { target, angle } = facing(s.rigid, s.normal, unit(plane(s.vel, s.normal)))
     const axis = add(add(cross(s.rigid.r, target.r), cross(s.rigid.u, target.u)), cross(s.rigid.f, target.f))
@@ -115,12 +115,12 @@ export function spot(s: State, c: Settings) {
   }
   // This is relative motion of the legs under the torso. The untrimmed rigid
   // frame is integrated separately, including while the feet are spotting.
-  s.trim = blend(s.trim, mul(correction, air), decay(DT, .044))
+  s.trim = blend(s.trim, mul(correction, air), decay(DT, r.trimLag))
   const rad = length(s.trim)
   s.frame = rad > 1e-8 ? turn(s.rigid, mul(s.trim, 1 / rad), rad) : s.rigid
 }
 export function land(s: State, c: Settings, hit: Ground) {
-  const a = c.flight, b = c.body, mat = c[hit.kind]
+  const a = c.flight, b = c.body, mat = c[hit.kind], impact = c.impact
   const course = unit(plane(s.vel, hit.n), s.course)
   const raw = facing(s.rigid, hit.n, course)
   const feet = facing(s.frame, hit.n, course)
@@ -130,20 +130,20 @@ export function land(s: State, c: Settings, hit: Ground) {
   s.impactTick = s.tick
   s.lastAir = s.air
   s.air = 0
-  const timing = clamp(.2 + .36 * s.flex + .083 * s.flexRate)
-  const limit = mat.cushion * (a.crashHeight + .88 * timing + .3 * (b.reflex - .86))
-  const alignment = a.landingAngle * DEG * (.72 + .32 * b.reflex)
-  const fail = s.efh > limit || feet.angle > alignment || raw.angle > Math.PI * .36
+  const timing = clamp(impact.timingBase + impact.timingFlex * s.flex + impact.timingRate * s.flexRate)
+  const limit = mat.cushion * (a.crashHeight + impact.timingBonus * timing + impact.reflexBonus * (b.reflex - .86))
+  const alignment = a.landingAngle * DEG * (impact.rawTolerance + impact.assistedTolerance * b.reflex)
+  const fail = s.efh > limit || feet.angle > alignment || raw.angle > Math.PI * impact.maxMismatch
   s.landing = fail ? 'crash' : s.efh > a.cleanHeight * mat.cushion ? 'heavy' : 'clean'
   s.course = course
   s.set = v(); s.lipRate = 0; s.butter = 0
   s.grabL = s.grabR = 0
   if (fail) {
     s.mode = 'crash'; s.crash = 0; s.falls++
-    s.tumble = mad(s.omega, feet.target.r, 2 + Math.min(7, s.speed * .23))
-    const friction = a.tumbleFriction * Math.abs(s.normalSpeed) * .38
+    s.tumble = mad(s.omega, feet.target.r, impact.tumbleRate + Math.min(impact.tumbleLimit, s.speed * impact.tumbleGain))
+    const friction = a.tumbleFriction * Math.abs(s.normalSpeed) * impact.slideLoss
     const tangent = plane(s.vel, hit.n)
-    s.vel = mad(mul(tangent, 1 - clamp(friction / Math.max(.1, length(tangent)))), hit.n, s.normalSpeed * .62)
+    s.vel = mad(mul(tangent, 1 - clamp(friction / Math.max(.1, length(tangent)))), hit.n, s.normalSpeed * impact.rebound)
     return
   }
   s.mode = 'snow'
@@ -153,14 +153,14 @@ export function land(s: State, c: Settings, hit: Ground) {
   s.momentum = s.omega = s.trim = v()
   // Snow crush dissipates part of the normal speed. The remaining velocity
   // compresses the driven leg spring over the following integration steps.
-  const cushion = clamp((mat.cushion - 1) * .23, 0, .58)
+  const cushion = clamp((mat.cushion - 1) * impact.softLoss, 0, impact.crushLimit)
   s.vel = mad(s.vel, hit.n, -s.normalSpeed * cushion)
-  s.soak = Math.min(.28, .068 * s.thump)
+  s.soak = Math.min(impact.flexLimit, impact.impactFlex * s.thump)
 }
 
 export function collapse(s: State, c: Settings) {
   if (s.mode !== 'crash') return 0
-  return smooth(0, .24, s.crash) * (1 - smooth(c.flight.recovery - .43, c.flight.recovery, s.crash))
+  return smooth(0, c.impact.collapseTime, s.crash) * (1 - smooth(c.flight.recovery - c.impact.riseTime - .02, c.flight.recovery, s.crash))
 }
 export function freeBoot(s: State, c: Settings, side: number, stance: number, fold: number, grab: number) {
   return along(s.p, s.frame, side * stance * (.47 - .17 * fold), -c.body.height + .52 * fold + .084 * grab, .26 * fold)
@@ -189,14 +189,14 @@ function scatter(s: State, c: Settings, world: Terrain) {
 export function tumble(s: State, c: Settings, world: Terrain) {
   const a = c.flight, b = c.body
   s.crash += DT
-  const rise = smooth(a.recovery - .41, a.recovery, s.crash)
+  const rise = smooth(a.recovery - c.impact.riseTime, a.recovery, s.crash)
   const floor = .305 + (b.height - .305) * rise
   const height = s.height
   let vel = v(s.vel.x, s.vel.y - b.gravity * DT, s.vel.z)
   if (height <= floor + .12) {
     // A tumbling body ploughs a much larger snow cross-section than two skis.
     // Integrate quadratic drag implicitly: no sign change even at high speed.
-    const plough = a.snowDrag * (1 + 1.5 * c[s.snow].sink)
+    const plough = a.snowDrag * (1 + c.impact.powderDrag * c[s.snow].sink)
     vel = mul(vel, 1 / (1 + plough * length(vel) * DT))
   }
   if (height <= floor + .03 && dot(vel, s.normal) < 0) {
@@ -204,7 +204,7 @@ export function tumble(s: State, c: Settings, world: Terrain) {
     const tangent = plane(vel, s.normal)
     vel = mad(mul(tangent, Math.max(0, 1 - a.tumbleFriction * speed / Math.max(.1, length(tangent)))), s.normal, speed * (1 - a.reboundLoss))
     s.thump = Math.max(s.thump, .065 * speed)
-    s.tumble = mul(s.tumble, .915)
+    s.tumble = mul(s.tumble, c.impact.rollDamping)
   }
   s.vel = vel
   s.p = mad(s.p, vel, DT)
@@ -212,7 +212,7 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   s.p.y = Math.max(s.p.y, bed + floor)
   s.course = unit(plane(s.vel, s.normal), s.course)
   s.load = s.leftLoad = s.rightLoad = s.pressure = 0
-  if (s.crash > .29 && rise < .94) scatter(s, c, world)
+  if (s.crash > c.impact.releaseDelay && rise < .94) scatter(s, c, world)
   const amount = length(s.tumble)
   const rigid = turn(s.frame, unit(s.tumble), amount * DT)
   const straight = basis(s.normal, s.course)

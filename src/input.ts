@@ -14,11 +14,11 @@ const riding: Record<string, true> = {
 }
 const padActions = ['go', 'camera', '', 'drop', '', '', '', '', 'map', 'pause', '', '', 'help', 'settings', 'replay', 'camera']
 export function vibration(s: State, c: Settings) {
-  const intensity = c.controls.vibration
-  const rough = c[s.snow].rough * Math.min(1, s.speed / 13)
+  const intensity = c.controls.vibration, h = c.haptics
+  const rough = c[s.snow].rough * Math.min(1, s.speed / h.textureSpeed)
   return {
-    strongMagnitude: clamp((.29 * Math.max(0, s.load - .88) + .65 * s.thump) * intensity),
-    weakMagnitude: s.mode === 'air' ? 0 : clamp((s.chatter * .88 + rough * .43 + Math.abs(s.slip) * .035) * intensity),
+    strongMagnitude: clamp((h.compression * Math.max(0, s.load - h.compressionStart) + h.impact * s.thump) * intensity),
+    weakMagnitude: s.mode === 'air' ? 0 : clamp((s.chatter * h.warning + rough * h.texture + Math.abs(s.slip) * h.scrub) * intensity),
   }
 }
 export class Input {
@@ -92,12 +92,12 @@ export class Input {
     const mouse = c.controls.mouseGain
     out.twist = clamp(out.twist + this.mx * mouse, -1, 1)
     out.pitch = clamp(out.pitch - this.my * mouse, -1, 1)
-    this.mx = approach(this.mx, 0, DT, .24); this.my = approach(this.my, 0, DT, .24)
+    this.mx = approach(this.mx, 0, DT, c.controls.mouseReturn); this.my = approach(this.my, 0, DT, c.controls.mouseReturn)
     const pads = navigator.getGamepads?.()
     const pad = this.pad = pads?.[0] ?? pads?.find(p => p?.connected) ?? undefined
     if (pad) {
       const val = (i: number) => pad.buttons[i]?.value ?? 0
-      const axis = (i: number) => analog(pad.axes[i] || 0, c.controls.deadzone)
+      const axis = (i: number) => analog(pad.axes[i] || 0, c.controls)
       out.edge = clamp(out.edge + axis(0), -1, 1)
       out.fore = clamp(out.fore - axis(1), -1, 1)
       out.twist = clamp(out.twist + axis(2), -1, 1)
@@ -118,10 +118,10 @@ export class Input {
   vibrate(s: State, c: Settings, now: number) {
     const motor = this.pad?.vibrationActuator
     if (!motor || now < this.buzz || !c.controls.vibration) return
-    this.buzz = now + 28
+    this.buzz = now + c.haptics.intervalMs
     const effect = vibration(s, c)
     if (effect.strongMagnitude + effect.weakMagnitude > .018) {
-      void motor.playEffect('dual-rumble', { duration: 42, ...effect }).catch(() => { this.buzz = Infinity })
+      void motor.playEffect('dual-rumble', { duration: c.haptics.pulseMs, ...effect }).catch(() => { this.buzz = Infinity })
     }
   }
 }

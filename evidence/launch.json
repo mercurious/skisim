@@ -12,7 +12,7 @@
     ],
     "dpr": 1.5
   },
-  "telemetry": "Telemetry\nSpeed\n5.27 m/s\nLoad\n0.96 g\nEdges L / R\n0.0° / 0.0°\nLoads L / R\n0.48 / 0.48 g\nSlip\n0.00 m/s\nSnow\nCrust\nSink\n3 cm\nGrip loss\n0%\nFlight\n0.00 s\nL (N·m·s)\n0.0 0.0 0.0\nEquivalent fall height\n0.00 m\nGPU\n4.87 ms\nCanvas\n3024 × 1695\nTune\nG",
+  "telemetry": "Telemetry\nSpeed\n5.25 m/s\nLoad\n0.92 g\nEdges L / R\n0.0° / 0.0°\nLoads L / R\n0.46 / 0.46 g\nSlip\n0.00 m/s\nSnow\nCrust\nSink\n3 cm\nGrip loss\n0%\nFlight\n0.00 s\nL (N·m·s)\n0.0 0.0 0.0\nEquivalent fall height\n0.00 m\nGPU\n4.81 ms\nCanvas\n3024 × 1695\nTune\nG",
   "errors": [],
   "status": "",
   "controls": [

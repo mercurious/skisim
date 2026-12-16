@@ -17,6 +17,7 @@
     "numbers": "node tools/numbers.ts && node tools/contact.ts",
     "listen": "node tools/listen.ts",
     "inspect": "node tools/inspect.mjs",
+    "verify-media": "node tools/verify.mjs",
     "ride": "node tools/ride.mjs"
   },
   "devDependencies": {

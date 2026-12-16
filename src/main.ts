@@ -223,6 +223,13 @@ async function main() {
         const s = run.state, { near, side } = nearby(route.terrain, s)
         return { s, view: renderer.lastView, cue: cue(s, c, near, side, renderer.lastView) }
       },
+      telemetry(frame: number) {
+        const { s, view, cue } = this.sample()
+        return { frame, cue, p: s.p, velocity: s.vel, g: s.load, n: s.normal, height: s.height, sink: s.sink,
+          mode: s.mode, surface: s.snow, edge: s.edge, attack: s.attack, lean: s.lean, loss: s.yield,
+          launch: s.momentum, omega: s.omega, contact: s.platform, grab: Math.max(s.grabL, s.grabR),
+          air: s.air, efh: s.efh, error: s.error, switch: s.switch, outcome: s.landing, view }
+      },
       record() {
         samples.length = 0
         const start = renderer.frames

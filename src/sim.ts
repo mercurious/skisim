@@ -53,7 +53,7 @@ export class Simulation {
 
   step(input: Intent) {
     const { s, config: c } = this
-    const { body: b, ski: k } = c
+    const { body: b, ski: k, transfer, impact } = c
     const snow = c[s.snow]
     s.tick++
     const prevEdge = s.edge
@@ -68,20 +68,20 @@ export class Simulation {
     s.flex = approach(old, input.flex, DT, c.response.legs)
     s.flexRate = approach(s.flexRate, (s.flex - old) / DT, DT, c.response.pushRate)
     const releasing = Math.max(0, -s.flexRate)
-    s.stroke = approach(s.stroke, releasing, DT, releasing > s.stroke ? .016 : .12)
+    s.stroke = approach(s.stroke, releasing, DT, releasing > s.stroke ? transfer.strokeAttack : transfer.strokeRelease)
     const rolling = (Math.abs(prevEdge) - Math.abs(s.edge)) / DT
-    const change = smooth(.18, 1.35, rolling) * smooth(.51, .285, Math.abs(prevEdge))
-    s.crossover = approach(s.crossover, change, DT, change > s.crossover ? .061 : .128)
+    const change = smooth(transfer.rollStart, transfer.rollFull, rolling) * smooth(transfer.releaseEdge, transfer.floatEdge, Math.abs(prevEdge))
+    s.crossover = approach(s.crossover, change, DT, change > s.crossover ? transfer.unloadTime : transfer.reloadTime)
     if (s.edge * prevEdge <= 0 && s.edge !== prevEdge) s.plant = Math.sign(s.edge)
-    s.plant = approach(s.plant, 0, DT, .24)
-    s.thump = approach(s.thump, 0, DT, .103)
+    s.plant = approach(s.plant, 0, DT, transfer.poleTime)
+    s.thump = approach(s.thump, 0, DT, impact.thumpTime)
 
     if (s.mode === 'air') freeFall(s, c, input)
     else if (s.mode === 'crash') tumble(s, c, this.world)
     else this.ride()
 
     const before = s.platform
-    const footY = s.p.y - (s.mode === 'air' ? b.height - .16 * s.flex : Math.min(.83, s.height))
+    const footY = s.p.y - (s.mode === 'air' ? b.height - impact.landingReach * s.flex : Math.min(.83, s.height))
     const hit = support(this.world, s.p.x, s.p.z, footY, before)
     s.platform = hit.platform
     s.speed = length(s.vel)
@@ -94,14 +94,14 @@ export class Simulation {
       const depth = layer / (1 + (s.speed / k.planeSpeed) ** 2)
       // Read old grooves ahead of the brush, never recursively cut deeper.
       const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
-      const crater = clamp(s.thump, 0, 2) * Math.min(.145, layer * .63)
+      const crater = clamp(s.thump, 0, 2) * Math.min(transfer.craterLimit, layer * transfer.crushFraction)
       const target = Math.max(depth + crater, prior)
-      let sink = approach(s.sink, target, DT, crater > .001 ? .068 : c.response.sinkTime)
+      let sink = approach(s.sink, target, DT, crater > .001 ? transfer.cushionTime : c.response.sinkTime)
       // The running end meets a hard patch first. Climb out of the softer
       // layer over the time it takes the binding to reach that boundary.
       // A lip with empty space underneath is not a hard patch.
       if (s.mode === 'snow' && layer > .015) {
-        const reach = .48 * k.length
+        const reach = transfer.probeLength * k.length
         const tip = sample(this.world, s.p.x + reach * s.course.x, s.p.z + reach * s.course.z)
         const capacity = c[tip.kind].sink
         if (capacity < sink && tip.h >= hit.h + reach * s.course.y - .06) {
@@ -123,14 +123,14 @@ export class Simulation {
       if (s.height > b.height + b.extension && (s.normalSpeed > 0 || before !== s.platform)) lift(s)
     } else if (s.mode === 'air') {
       spot(s, c)
-      if (s.height <= b.height - .16 * s.flex && s.normalSpeed < 0) land(s, c, hit)
+      if (s.height <= b.height - impact.landingReach * s.flex && s.normalSpeed < 0) land(s, c, hit)
     }
     const wall = this.world.works?.wall(s.p, s.platform)
     if (wall) s.p = mad(s.p, wall.n, wall.depth + .003)
     const collision = wall ? { n: wall.n, closing: Math.max(0, -dot(wall.n, s.vel)) } : trunk(this.world, s)
     if (collision) {
       const { n, closing } = collision
-      s.vel = mad(s.vel, n, closing * 1.14)
+      s.vel = mad(s.vel, n, closing * impact.wallResponse)
       s.speed = length(s.vel)
       if (closing > c.flight.collisionSpeed && s.mode !== 'crash') {
         s.thump = closing * .18
@@ -153,7 +153,8 @@ export class Simulation {
 
   private ride() {
     const { s, config: c } = this
-    const b = c.body, k = c.ski, snow = c[s.snow]
+    const { body: b, ski: k, transfer, shear: grip, butter, impact } = c
+    const snow = c[s.snow]
     const n = s.normal, g = b.gravity, gN = g * n.y
     const vn = dot(s.vel, n)
     const vt = mad(s.vel, n, -vn)
@@ -170,32 +171,32 @@ export class Simulation {
 
     // A unilateral, driven leg spring. Its work on the COM is N times normal velocity;
     // no adjustment to forward speed is needed to pump a transition.
-    const impactWindow = s.impactTick >= 0 && (s.tick - s.impactTick) * DT < .22
-    const compression = clamp(b.height - s.height, 0, .46)
+    const impactWindow = s.impactTick >= 0 && (s.tick - s.impactTick) * DT < impact.impactWindow
+    const compression = clamp(b.height - s.height, 0, impact.maxCompression)
     s.soak = Math.max(approach(s.soak, 0, DT, c.flight.soakTime), impactWindow ? compression * c.flight.reboundLoss : 0)
     const rest = b.height - Math.max(b.compression * flex, s.soak) - k.crossover * b.reflex * s.crossover
     const compliance = (1 - flex * b.absorption) / Math.sqrt(snow.cushion)
     const spring = (rest - s.height) * n.y * b.stiffness * compliance
     const damping = -vn * b.damping * Math.sqrt(compliance)
-    const drive = b.push * Math.max(0, Math.min(9, -s.flexRate - b.pumpRate))
+    const drive = b.push * Math.max(0, Math.min(transfer.driveLimit, -s.flexRate - b.pumpRate))
     // A flexed skier has spare extension. Follow the receding snow with
     // light foot pressure, fading out at the reach or extension-rate limit.
     // This reaction acts on the COM too; it is not a visual contact lock.
     const follow = b.reflex * b.footPressure * gN * flex * smooth(b.height + b.extension, b.height, s.height)
       * smooth(b.reachSpeed, .5 * b.reachSpeed, vn)
-    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, follow, g * c.response.maxLegForce)
+    const N = clamp(gN * (1 + grip.roughLoad * rough) + spring + damping + drive, follow, g * c.response.maxLegForce)
     const support = N / g
     const edge = Math.abs(s.edge), sign = Math.sign(s.edge)
-    const engaged = smooth(.02, c.response.edgeBite, edge)
-    const pressure = smooth(.03, .72, support)
+    const engaged = smooth(grip.edgeStart, c.response.edgeBite, edge)
+    const pressure = smooth(grip.loadStart, grip.loadFull, support)
     const tip = s.fore * (s.switch ? -1 : 1)
-    const nose = smooth(.69, .98, Math.abs(tip)) * (1 - smooth(.045, .32, edge))
+    const nose = smooth(butter.pressureStart, butter.pressureFull, Math.abs(tip)) * (1 - smooth(butter.flatEdge, butter.edgeCutoff, edge))
     s.wheelie = approach(s.wheelie, nose * Math.sign(s.fore), DT, k.pressTime)
-    const buttering = nose * smooth(.24, .81, Math.abs(s.twist))
-    if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (c.response.spinPivot + speed * .14))
+    const buttering = nose * smooth(butter.windStart, butter.windFull, Math.abs(s.twist))
+    if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (c.response.spinPivot + speed * butter.spinPerSpeed))
     else {
       if (Math.abs(s.butter) > PI / 2) { s.butter = wrap(s.butter + PI); s.switch = !s.switch }
-      s.butter = approach(s.butter, 0, DT, .15)
+      s.butter = approach(s.butter, 0, DT, butter.settleTime)
     }
 
     // Geometric cut and finite shear cone are different constraints. At speed the
@@ -204,17 +205,17 @@ export class Simulation {
     const gSide = -g * r.y
     const edgeLock = mix(c.response.floatGrip, 1, engaged) * pressure * snow.cut
     const target = speed * speed * curvature - gSide * edgeLock
-    const balance = Math.tan(edge) + k.angulation + .2 * (1 - engaged)
-    const yieldLimit = snow.grip * (.39 + .61 * Math.sin(edge)) * (1 + .11 * rough)
-    const capacity = Math.min(balance, yieldLimit) * N * (1 - .27 * Math.max(0, -tip) ** 2)
+    const balance = Math.tan(edge) + k.angulation + grip.flatBalance * (1 - engaged)
+    const yieldLimit = snow.grip * mix(grip.flatStrength, 1, Math.sin(edge)) * (1 + grip.roughGrip * rough)
+    const capacity = Math.min(balance, yieldLimit) * N * (1 - grip.aftPenalty * Math.max(0, -tip) ** 2)
     const ratio = Math.abs(target) / Math.max(.1, capacity)
-    const shear = smooth(.992, c.response.fullSkid, ratio) * pressure
-    const scrape = smooth(c.response.gripWarning, 1.18, ratio) * pressure
-    s.yield = approach(s.yield, shear, DT, .063)
-    s.chatter = approach(s.chatter, scrape * (1 - .45 * shear) + .17 * Math.abs(rough), DT, .025)
-    const chatter = Math.sin(s.tick * DT * TAU * k.chatter) * s.chatter * (.021 + snow.rough * .09)
+    const shear = smooth(grip.onset, c.response.fullSkid, ratio) * pressure
+    const scrape = smooth(c.response.gripWarning, grip.chatterFull, ratio) * pressure
+    s.yield = approach(s.yield, shear, DT, grip.onsetTime)
+    s.chatter = approach(s.chatter, scrape * (1 - grip.chatterLoss * shear) + .17 * Math.abs(rough), DT, grip.chatterTime)
+    const chatter = Math.sin(s.tick * DT * TAU * k.chatter) * s.chatter * (grip.chatterLevel + snow.rough * grip.roughChatter)
     const rail = capacity < .01 ? 0 : target / Math.pow(1 + Math.pow(ratio, k.gripKnee), 1 / k.gripKnee)
-    const drift = Math.sign(target) * k.driftAngle * DEG * (s.yield * (1 + .4 * Math.max(0, ratio - 1) / Math.max(1, ratio)) + .041 * scrape)
+    const drift = Math.sign(target) * k.driftAngle * DEG * (s.yield * (1 + grip.skidSpread * Math.max(0, ratio - 1) / Math.max(1, ratio)) + grip.initialDrift * scrape)
     const washed = sign * c.response.tailWash * Math.max(0, -tip) ** 3 * engaged
     const steer = s.twist * Math.abs(s.twist) * (1 - nose)
     const pivot = steer * k.pivot * DEG
@@ -222,7 +223,7 @@ export class Simulation {
     const alpha = s.attack + s.butter
     const sinA = Math.sin(alpha), cosA = Math.cos(alpha)
     s.slip = -sinA * speed
-    const skid = smooth(.035, .52, Math.abs(steer) + Math.abs(Math.sin(s.butter)))
+    const skid = smooth(grip.pivotStart, grip.pivotFull, Math.abs(steer) + Math.abs(Math.sin(s.butter)))
     const cutForce = mix(rail * (1 + chatter), Math.sign(sinA) * N * Math.min(snow.grip, k.steer), skid)
     const lateral = cutForce * cosA * smooth(.18, 2, speed)
     const load = Math.hypot(N, lateral) / g
@@ -231,7 +232,7 @@ export class Simulation {
     s.lateral = lateral
     torque(s, c, f)
     const stance = s.switch ? -1 : 1
-    const bias = c.response.loadSplit * Math.tanh(lateral / (.65 * g)) * stance
+    const bias = c.response.loadSplit * Math.tanh(lateral / (grip.splitForce * g)) * stance
     s.leftLoad = load * (.5 + bias)
     s.rightLoad = load - s.leftLoad
     s.leftEdge = s.edge * (.942 + .058 * sign * stance)
@@ -249,10 +250,10 @@ export class Simulation {
     s.elastic = elastic
     const cda = mix(b.standingCdA, b.tuckCdA, flex)
     const drag = .5 * b.airDensity * cda * speed * speed / b.mass
-    const plough = Math.abs(sinA * cutForce) + snow.sink * N * .3 / (1 + (speed / k.planeSpeed) ** 2)
-    const brake = load * g * snow.glide * (1 + .31 * rough) + plough + drag
-    const stroke = smooth(7, 2, speed) * Math.max(0, s.fore) * pressure
-    if (stroke > .1) s.plant = stroke * Math.sin(s.tick * DT * TAU * 1.41)
+    const plough = Math.abs(sinA * cutForce) + snow.sink * N * grip.plough / (1 + (speed / k.planeSpeed) ** 2)
+    const brake = load * g * snow.glide * (1 + grip.roughDrag * rough) + plough + drag
+    const stroke = smooth(transfer.poleCutoff, transfer.poleFull, speed) * Math.max(0, s.fore) * pressure
+    if (stroke > .1) s.plant = stroke * Math.sin(s.tick * DT * TAU * transfer.poleCadence)
     const along = -g * f.y - brake + stroke * b.poleDrive
     const next = Math.max(0, speed + along * DT)
     const paid = cost > 0 ? Math.min(cost, next * next / (2 * DT)) : cost * k.rebound

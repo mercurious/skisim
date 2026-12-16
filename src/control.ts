@@ -23,7 +23,7 @@ export function shape(out: Intent, keys: Intent, c: Settings['controls']) {
   }
   return out
 }
-export function analog(raw: number, dead: number) {
-  const a = clamp((Math.abs(raw) - dead) / (1 - dead))
-  return Math.sign(raw) * a * (.63 + .37 * a)
+export function analog(raw: number, { deadzone, stickCurve }: Settings['controls']) {
+  const a = clamp((Math.abs(raw) - deadzone) / (1 - deadzone))
+  return Math.sign(raw) * a * (1 - stickCurve + stickCurve * a)
 }

@@ -39,11 +39,7 @@ await withPage(mode, async (page, open) => {
         encoder.encode(video, { keyFrame: !!keyFrame }); video.close()
         if (encoder.encodeQueueSize >= 10) await encoder.flush()
         if (failed) throw new Error(failed)
-        const { s, view, cue } = a.sample()
-        rows.push({ frame, cue, p: s.p, velocity: s.vel, g: s.load, n: s.normal, height: s.height, sink: s.sink,
-          mode: s.mode, surface: s.snow, edge: s.edge, attack: s.attack, lean: s.lean, loss: s.yield,
-          launch: s.momentum, omega: s.omega, contact: s.platform, grab: Math.max(s.grabL,s.grabR),
-          air: s.air, efh: s.efh, error: s.error, switch: s.switch, outcome: s.landing, view })
+        rows.push(a.telemetry(frame))
       }
       await encoder.flush(); encoder.close(); await a.flush()
       if (packets.length !== frames || packets.some((p, i) => p.frame !== i)) throw new Error('Encoder skipped or reordered frames')

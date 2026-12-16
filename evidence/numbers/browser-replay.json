@@ -1,6 +1,6 @@
 {
   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
-  "comparison": "Euclidean distance to the Node endpoint in the manifest, tick count and number of falls. Not a cross-engine state hash.",
+  "comparison": "Endpoints: Euclidean distance in metres relative to Node, tick count and falls. Clips: maximum absolute numeric component error across each recorded 16:9 view, audio cue and skier telemetry, local Chrome vs captured frames. Not pixel hashes.",
   "results": [
     {
       "id": "descent",
@@ -495,6 +495,188 @@
       "mode": "snow",
       "landing": "clean",
       "differenceMetres": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "01-ridge",
+      "frames": 360,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "02-north-face",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 1.1102230246251565e-16
+    },
+    {
+      "id": "25-cliff",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "03-wind-lip",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "04-powder",
+      "frames": 360,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "05-glade",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "06-turns",
+      "frames": 420,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "07-rollers",
+      "frames": 420,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "26-butter",
+      "frames": 240,
+      "source": "nvidia",
+      "maximum": 1.1102230246251565e-16
+    },
+    {
+      "id": "08-backflip",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "09-spin",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "10-off-axis",
+      "frames": 360,
+      "source": "nvidia",
+      "maximum": 1.1102230246251565e-16
+    },
+    {
+      "id": "11-rail",
+      "frames": 240,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "12-switch",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "13-roof",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 1.1102230246251565e-16
+    },
+    {
+      "id": "14-underpass",
+      "frames": 240,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "15-lake",
+      "frames": 420,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "16-turns-pov",
+      "frames": 420,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "17-air-follow",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "18-air-pov",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "19-carve",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "20-smear",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "21-short",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "22-ice",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "23-stairs",
+      "frames": 240,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "24-storm",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "27-wall",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 7.105427357601002e-15
+    },
+    {
+      "id": "28-frontflip",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
+    },
+    {
+      "id": "29-powder-pov",
+      "frames": 360,
+      "source": "nvidia",
+      "maximum": 2.220446049250313e-16
+    },
+    {
+      "id": "30-cliff-pov",
+      "frames": 300,
+      "source": "nvidia",
+      "maximum": 0
     }
   ]
 }

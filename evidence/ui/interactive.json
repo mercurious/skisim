@@ -1,9 +1,9 @@
 {
   "method": "Mouse events in an isolated Chrome window, no physical trackpad or controller measurement.",
-  "dragSlip": "-1.54 m/s",
+  "dragSlip": "-1.61 m/s",
   "pointerLock": "entered and exited",
-  "quarter": "Telemetry\nSpeed\n11.57 m/s\nLoad\n4.31 g\nEdges L / R\n0.0° / 0.0°\nLoads L / R\n2.19 / 2.12 g\nSlip\n-0.28 m/s\nSnow\nGroom\nSink\n0 cm\nGrip loss\n0%\nFlight\n1.94 s\nL (N·m·s)\n0.0 0.0 0.0\nEquivalent fall height\n0.87 m\nGPU\n3.63 ms\nCanvas\n1280 × 720\nTune\nG",
-  "exportedTicks": 865,
+  "quarter": "Telemetry\nSpeed\n11.58 m/s\nLoad\n3.95 g\nEdges L / R\n0.0° / 0.0°\nLoads L / R\n2.00 / 1.94 g\nSlip\n-0.27 m/s\nSnow\nGroom\nSink\n1 cm\nGrip loss\n0%\nFlight\n1.94 s\nL (N·m·s)\n0.0 0.0 0.0\nEquivalent fall height\n0.87 m\nGPU\n3.83 ms\nCanvas\n1280 × 720\nTune\nG",
+  "exportedTicks": 866,
   "reimport": "Replay",
   "mapBeforeZoom": "Fir glades · 1069 m",
   "pointDrop": "resumed"

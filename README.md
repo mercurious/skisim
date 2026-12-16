@@ -58,7 +58,9 @@ For an approach with speed already on, choose a **Features** start: summit corni
 
 **G** opens the live editor. Try **Body → Reflex**, **Camera → Bank / Sink / Steady POV in flight**, **View → Sun / Resolution scale**, and **Weather → Snowfall**. The optional turn-excited score is **Sound → Generative score**; zero means no music. Settings are per session; K embeds the recorded settings and changes in a run. **T** toggles the measured speed, per-ski load and edge, slip, grip loss, surface, sink, flight, angular momentum, equivalent fall height and GPU timing. Loads are multiples of body-plus-gear weight. Equivalent fall height uses only the component of velocity into the landing.
 
-**L** replays the latest take. **J** opens a recording from disk; [38 examples](evidence/inputs/manifest.json) are in `evidence/inputs/`. These files contain input samples, not animated poses. Camera, sound, controls, weather and view stay adjustable during playback. Physics settings follow the recording. Release rewind to branch, or use Continue at the end to ski on. Save with K first to keep both versions. B toggles an input-only steering pilot; it is not a recovery guarantee from an arbitrary drop.
+For finer control, **Transfer** sets the pressure pulse and how the ski follows changing snow; **Shear** adjusts the onset of edge loss and chatter. **Butter**, **Rotation** and **Impact** separate pressure pivots, takeoff and air control, and landing tolerance. **Camera motion** exposes the timing of bank, load, float and speed response. **Haptics** separates compression and impact from texture and grip warnings. Reset one group at a time. Time constants are seconds unless marked otherwise.
+
+**L** replays the latest take. **J** opens a recording from disk; [38 examples](evidence/inputs/manifest.json) are in `evidence/inputs/`. These files contain input samples, not animated poses. Camera, sound, controls, haptics, weather and view stay adjustable during playback. Physics settings follow the recording. Release rewind to branch, or use Continue at the end to ski on. Save with K first to keep both versions. B toggles an input-only steering pilot; it is not a recovery guarantee from an arbitrary drop.
 
 ### Two keyboard drills
 
@@ -97,6 +99,7 @@ npm run film -- lab 25 26 27 28 29 30
 npm run mix                   # mux clips and assemble the showreel
 npm run listen                # compare PCM to telemetry and measure spectra
 npm run inspect               # consecutive frame plates and overhead stills
+npm run verify-media          # replay all tapes locally; compare every shot to captured telemetry
 npm run timing -- lab         # 1920×1080, 120 sampled frames/s
 ```
 

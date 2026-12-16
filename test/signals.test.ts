@@ -71,8 +71,16 @@ test('tap, held input and reversal stay graded; vibration warns of low grip', ()
   target.edge = -1; target.flex = 0
   for (let i = 0; i < HZ / 10; i++) shape(keys, target, cfg.controls)
   assert.ok(keys.edge > 0 && keys.edge < .7 && keys.flex === 0)
-  assert.equal(analog(.033, .08), 0)
-  assert.ok(analog(.7, .08) > analog(.6, .08))
+  assert.equal(analog(.033, cfg.controls), 0)
+  assert.ok(analog(.7, cfg.controls) > analog(.6, cfg.controls))
+  const half = analog(.5, cfg.controls)
+  cfg.controls.stickCurve = 1
+  assert.ok(analog(.5, cfg.controls) < half)
+  assert.equal(analog(-1, cfg.controls), -1)
   const slip = vibration({ ...sim.s, chatter: .75 }, cfg), hard = vibration({ ...sim.s, thump: 1.7 }, cfg)
   assert.ok(slip.weakMagnitude > hard.weakMagnitude && slip.strongMagnitude < hard.strongMagnitude)
+  cfg.haptics.warning = 0
+  const quiet = vibration({ ...sim.s, chatter: .75 }, cfg)
+  assert.ok(quiet.weakMagnitude < slip.weakMagnitude)
+  assert.equal(quiet.strongMagnitude, slip.strongMagnitude)
 })

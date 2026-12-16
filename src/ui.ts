@@ -9,6 +9,10 @@ const descriptions: Record<string, string> = {
   reflex: 'Reflexes · raw to generous', hour: 'Sun · hour', standingCdA: 'Upright drag area (m²)', tuckCdA: 'Tuck drag area (m²)',
   scale: 'Resolution scale', autoScale: 'Adaptive resolution', maxEdge: 'Maximum edge (°)',
   score: 'Generative score · off at zero', drift: 'Snow drift (m/s)', headDip: 'POV downward angle (°)',
+  stickCurve: 'Stick curve · linear to quadratic', mouseReturn: 'Pointer return (s)', maxMismatch: 'Mismatch limit (half turns)',
+  pulseMs: 'Pulse length (ms)', intervalMs: 'Pulse interval (ms)', leadAngle: 'Follow lead (°)', airDipRelief: 'Air dip relief (°)',
+  releaseEdge: 'Release edge (rad)', floatEdge: 'Float edge (rad)', edgeStart: 'Edge start (rad)', edgeCutoff: 'Edge cutoff (rad)',
+  fieldStart: 'FOV starts (m/s)', fieldFull: 'Full FOV (m/s)', textureSpeed: 'Full texture (m/s)', switchLook: 'Switch look (°)',
 }
 const panelNames: Record<string, string> = { help: 'Controls', settings: 'Settings', map: 'Choose a line' }
 type TuningGroup = keyof Settings
@@ -28,7 +32,7 @@ export class UI {
     for (const element of document.querySelectorAll<HTMLButtonElement>('button[data-action]')) {
       element.onclick = () => { element.blur(); action(element.dataset.action!) }
     }
-    const first = ['camera', 'body', 'controls', 'view', 'weather', 'sound', 'ski', 'response', 'flight']
+    const first = ['camera', 'cameraMotion', 'body', 'controls', 'haptics', 'view', 'weather', 'sound', 'ski', 'response', 'transfer', 'shear', 'butter', 'flight', 'rotation', 'impact']
     for (const key of [...first, ...Object.keys(ranges).filter(key => !first.includes(key))]) {
       this.group.add(new Option(human(key), key))
     }
@@ -60,7 +64,7 @@ export class UI {
     const fields = byId('values')
     fields.replaceChildren()
     const values: Record<string, number> = this.config[section]
-    const locked = this.replay && !['camera', 'view', 'weather', 'sound', 'controls'].includes(section)
+    const locked = this.replay && !['camera', 'cameraMotion', 'view', 'weather', 'sound', 'controls', 'haptics'].includes(section)
     byId('readOnly').hidden = !locked
     byId<HTMLButtonElement>('reset').disabled = locked
     for (const [name, [initial, min, max, step]] of Object.entries(ranges[section])) {

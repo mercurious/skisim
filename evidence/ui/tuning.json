@@ -1,0 +1,54 @@
+{
+  "groups": 31,
+  "parameters": 476,
+  "changes": [
+    {
+      "group": "cameraMotion",
+      "key": "preview",
+      "initial": 6,
+      "raised": 6.1
+    },
+    {
+      "group": "transfer",
+      "key": "strokeAttack",
+      "initial": 0.016,
+      "raised": 0.017
+    },
+    {
+      "group": "shear",
+      "key": "edgeStart",
+      "initial": 0.02,
+      "raised": 0.025
+    },
+    {
+      "group": "butter",
+      "key": "pressureStart",
+      "initial": 0.69,
+      "raised": 0.7
+    },
+    {
+      "group": "rotation",
+      "key": "lipLag",
+      "initial": 0.064,
+      "raised": 0.065
+    },
+    {
+      "group": "impact",
+      "key": "landingReach",
+      "initial": 0.16,
+      "raised": 0.165
+    },
+    {
+      "group": "haptics",
+      "key": "compression",
+      "initial": 0.29,
+      "raised": 0.3
+    }
+  ],
+  "checks": [
+    "first slider changed",
+    "reset restored initial value",
+    "export retained change",
+    "replay locked physical parameters only"
+  ]
+}
