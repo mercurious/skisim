@@ -1,5 +1,5 @@
 import type { Surface } from './config.ts';
-import { easement } from './features.ts';
+import { easement, parkGrade } from './features.ts';
 import { DEG, hash, mix, random, smooth, TAU } from './math.ts';
 import { coverage, shape, type Patch, type Shape, type Takeoff } from './shaping.ts';
 import type { Terrain } from './terrain.ts';
@@ -45,7 +45,6 @@ export class Mountain implements Terrain {
     // The integral weight of a grade between symmetric easements is their span.
     const index = keyframes.findIndex(([z]) => z === 3600)
     const span = keyframes[index + 1][0] - keyframes[index][0]
-    const parkGrade = .239
     this.scale = (vertical - parkGrade * span) / (this.fall(bottom) - this.gradients[index] * span)
     this.gradients[index] = parkGrade / this.scale
     this.build(rng)

@@ -32,7 +32,7 @@ export function shape(t: Terrain, id: string, s: Shape): Patch {
     // the ramp in the same proportion also preserves transition loading.
     const k = (speed / table.speed) ** 2
     const anchor = t.height(x, z - 40 * k) - k * jumpHeight(-40)
-    return { ...border, start: -40 * k - 24, end: 69 * k + 28, ramp: 24, runout: 28,
+    return { ...border, start: -40 * k - 24, end: table.runout * k + 28, ramp: 24, runout: 28,
       profile: d => anchor + k * jumpHeight(d / k), takeoffs: [{ ...takeoff, landing: table.landing }] }
   }
   if (type === 'roller') {
@@ -43,27 +43,46 @@ export function shape(t: Terrain, id: string, s: Shape): Patch {
       profile: d => foot - grade * d + drop * Math.cos(d * TAU / length) }
   }
   const theta = pitch * DEG, q = Math.tan(theta)
-  const target = type === 'quarter' ? 2.2 : type === 'cat track' ? 1.6 : type === 'wind lip' ? 4.5 : drop * 1.35
-  const distance = ballisticDistance(speed, theta, target)
-  const forward = speed * Math.cos(theta)
-  const vertical = Math.sqrt((speed * Math.sin(theta)) ** 2 + 2 * g * target)
-  const desired = type === 'cat track' ? .24 : type === 'pillow' ? .34 : type === 'quarter' ? 1.05 : .72
+  // For big drops design the beginning of the apron for a slower line.
+  // Otherwise a short flight lands on a nearly horizontal shelf before the
+  // snow has rolled over to meet the trajectory.
+  const cliff = type === 'cliff' || type === 'cornice'
+  const entrySpeed = cliff ? speed * .87 : speed
+  const target = cliff ? drop + Math.min(2.25, drop * .24) : type === 'quarter' ? 3.35 :
+    type === 'cat track' ? 1.6 : type === 'wind lip' ? 4.5 : drop * 1.35
+  const distance = ballisticDistance(entrySpeed, theta, target)
+  const forward = entrySpeed * Math.cos(theta)
+  const vertical = Math.sqrt((entrySpeed * Math.sin(theta)) ** 2 + 2 * g * target)
+  const desired = cliff ? .85 : type === 'cat track' ? .24 : type === 'pillow' ? .34 : type === 'quarter' ? 1.05 : .72
   const angle = Math.atan2(vertical, forward) - Math.asin(Math.sqrt(2 * g * desired) / Math.hypot(forward, vertical))
   const downhill = Math.tan(angle)
   takeoff.landing = angle / DEG
   const deck = distance - (target - drop) / downhill
-  const easing = clamp(deck * .4, 1.4, 4)
+  const easing = cliff ? 1.65 * (distance - deck) : clamp(deck * .4, 1.4, 4)
   const ramp = side ? 8 : type === 'pillow' ? 11 : 23
-  const landing = side ? 3.1 : 9.5
   const exit = side ? 6 : 18
   const fade = type === 'pillow' ? 13 : side ? 23 : 31
-  const start = -ramp - fade, end = distance + landing + exit + fade
-  const lip = type === 'cliff' || type === 'cornice' ? 1.64 : .86
+  const lip = cliff ? 1.64 : .86
+  let last = distance, bend = 0
+  if (cliff) {
+    const vz = speed * Math.cos(theta)
+    bend = .27 * g / (vz * vz)
+    // Intersection of the faster parabola with the curved apron. Do not
+    // start flattening the slope until the long trajectory also touches.
+    const a = .5 * (g / (1.114 * vz) ** 2 - bend)
+    const b = q + downhill - bend * distance
+    const c = target - downhill * distance + .5 * bend * distance ** 2
+    last = (b + Math.sqrt(b * b + 4 * a * c)) / (2 * a)
+  }
+  const runout = last + (cliff ? 2 : side ? 3.1 : 9.5)
+  const finalSlope = downhill + bend * (last - distance)
+  const start = -ramp - fade, end = runout + exit + fade
   const section = (d: number) => {
     const approach = q * d + (q + grade) * easement(-d - .85, ramp)
     if (d <= 0) return approach
     const slope = -drop - downhill * easement(d - deck + .5 * easing, easing)
-      + (downhill - grade) * easement(d - distance - landing, exit)
+      - .5 * bend * (Math.max(0, d - distance) ** 2 - Math.max(0, d - last) ** 2)
+      + (finalSlope - grade) * easement(d - runout, exit)
     return mix(approach, slope, smooth(0, lip, d))
   }
   const lead = -grade * start - section(start), tail = -grade * end - section(end)

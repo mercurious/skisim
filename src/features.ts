@@ -13,28 +13,46 @@ export function easement(d: number, width: number) {
 export interface Jump {
   approach: number, takeoff: number, ramp: number, deck: number, knuckle: number, landing: number, runout: number, speed: number
 }
-export const table: Jump = { approach: 13, takeoff: 25, ramp: 21, deck: 20, knuckle: 1.02, landing: 31, runout: 12, speed: 16 }
-export function jumpHeight(d: number, j: Jump = table) {
+export const parkGrade = .239
+export const table: Jump = { approach: 13, takeoff: 25, ramp: 21, deck: 20, knuckle: 1.02, landing: 31, runout: 94, speed: 16 }
+function tableProfile(j: Jump) {
   const rise = Math.tan(j.takeoff * DEG), start = -Math.tan(j.approach * DEG)
-  const pitch = Math.tan(j.landing * DEG), end = Math.tan(j.runout * DEG)
-  if (d < 0) {
-    const entry = -j.ramp - 1.45
-    return start * d + (rise - start) * (easement(d - entry, j.ramp) + entry + .5 * j.ramp)
+  const pitch = Math.tan(j.landing * DEG)
+  const entry = -j.ramp - 1.45, edge = .82, down = .062
+  const approach = (d: number) => start * d + (rise - start) * (easement(d - entry, j.ramp) + entry + .5 * j.ramp)
+  // Keep the nominal intersection and tangent. Round the approach underneath
+  // short flights and increase pitch progressively for longer flights.
+  const a = 9.81 / (2 * (j.speed * Math.cos(j.takeoff * DEG)) ** 2)
+  const hit = (rise + pitch + Math.sqrt((rise + pitch) ** 2 - 4 * a * (pitch * j.deck - j.knuckle))) / (2 * a)
+  const finish = hit + 12.5, bend = .86 * a
+  const steepest = pitch + bend * (finish - hit)
+  const apron = (d: number) => -j.knuckle - pitch * (d - j.deck)
+    - .5 * bend * ((d - hit) ** 2 - Math.max(0, d - finish) ** 2)
+  const roll = pitch + bend * (j.deck - hit) - down
+  const width = 2 * ((down + rise) * .5 * edge - down * j.deck - apron(j.deck)) / roll
+  // Two eased grades rejoin the inrun at both its height and its slope.
+  // Merely fading the height difference would build a second lip at the join.
+  const exit = finish + 1, compression = 23, release = j.runout - exit - compression
+  const fall = apron(exit) - (approach(-40) - parkGrade * (j.runout + 40))
+  const middle = (2 * fall - steepest * compression - parkGrade * release) / (compression + release)
+  return (d: number) => {
+    if (d < 0) return approach(d)
+    if (d < j.deck) return rise * d - (down + rise) * easement(d, edge) - roll * easement(d - j.deck + width, width)
+    if (d <= exit) return apron(d)
+    return apron(exit) - steepest * (d - exit) + (steepest - middle) * easement(d - exit, compression)
+      + (middle - parkGrade) * easement(d - exit - compression, release)
   }
-  // A rounded lip, downswept table and curved knuckle, then a long landing.
-  const edge = .82, down = .093
-  const y = rise * d - (down + rise) * easement(d, edge) + down * easement(d - 12, 3)
-  const deck = y + (down * 13.5 - (down + rise) * .5 * edge - j.knuckle) * smooth(1, 14, d)
-  return deck - pitch * easement(d - j.deck + 2.4, 4.8) + (pitch - end) * easement(d - j.deck - 24, 24)
 }
+export const jumpHeight = tableProfile(table)
 export function takeoffRange(seed: number, jump = table, snow: Surface = 'groom'): Terrain {
+  const profile = jump === table ? jumpHeight : tableProfile(jump)
   return {
     seed,
     height(x, z) {
       const flank = smooth(6, 17, Math.abs(x))
-      const path = jumpHeight(z, jump)
+      const path = profile(z)
       const d = clamp(z, -43, 76)
-      return path + flank * (-.267 * d - 4.4 - (d === z ? path : jumpHeight(d, jump)))
+      return path + flank * (-.267 * d - 4.4 - (d === z ? path : profile(d)))
     },
     kind: x => Math.abs(x) > 13 ? 'powder' : snow,
   }

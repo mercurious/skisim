@@ -31,6 +31,22 @@ test('changing the seed reshapes the face but preserves the vertical and rideabl
   t.diagnostic(JSON.stringify({ jumps, maximum }))
 })
 
+test('short and long entries reach the sloping aprons at cliffs and park jumps', t => {
+  let worst = 0
+  for (const seed of [1949, 342, 810021]) {
+    const world = new Mountain(seed)
+    for (const site of world.takeoffs) {
+      if (!['cliff', 'cornice', 'table', 'quarter'].includes(site.type)) continue
+      for (const fraction of [.9, .95, 1.05, 1.1]) for (const yaw of [-7, 0, 7]) {
+        const hit = audit(world, { ...site, speed: site.speed * fraction }, 9.81, yaw)
+        assert.ok(hit.normal > 0 && hit.efh < 2.5, `${seed} ${site.id} at ${fraction}, ${yaw}°: ${hit.efh} m`)
+        worst = Math.max(worst, hit.efh)
+      }
+    }
+  }
+  t.diagnostic(`Largest equivalent fall height: ${worst} m`)
+})
+
 test('the three tables link from one drop, without speed resets', t => {
   const spec = parkLine(new Mountain(1949))
   const sim = new Simulation(spec.terrain, spec.drop), u = neutral(), landings = []
