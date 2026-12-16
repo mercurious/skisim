@@ -101,7 +101,7 @@ Snow is the material that has to be right: blue in shadow with a soft glow at th
 
 The skier is built and animated in code: a believable body in loose freeride clothing, helmet and goggles, skis that visibly bend in a turn and on a landing, poles. His pose is derived from the physical state every frame: legs independent, knees over toes, hips angulating, hands forward and quiet, a pole plant at the start of a turn, head steady and looking where he's going, cloth moving in the wind.
 
-Generate everything in code: geometry, textures, sound. No downloaded models, textures, environment maps or samples. npm packages are fine.
+Generate everything in code: geometry, textures, sound. No downloaded or AI-generated models, textures, environment maps or samples. npm packages are fine.
 
 ## Ground rules
 
@@ -114,7 +114,7 @@ Generate everything in code: geometry, textures, sound. No downloaded models, te
 
 ## What you have to work with
 
-You're in Codex on my laptop, in `/home/dave/skisim`, a git repository that holds only this brief. The machine is a 14-inch MacBook Pro, M1 Max, 64 GB, running Fedora Asahi Linux (aarch64, with 16K pages, which occasionally breaks prebuilt native binaries) and KDE on Wayland. Node 24, npm 11, ffmpeg 9 and Chrome 159 are installed.
+You're running in omp on my laptop, in `/home/dave/skisim`, a git repository that holds only this brief. The machine is a 14-inch MacBook Pro, M1 Max, 64 GB, running Fedora Asahi Linux (aarch64, with 16K pages, which occasionally breaks prebuilt native binaries) and KDE on Wayland. Node 24, npm 11, ffmpeg 9 and Chrome 159 are installed.
 
 ### Box 4: a real graphics card to test on
 
@@ -147,6 +147,8 @@ Feel can't be asserted, but nearly everything that produces it can be measured, 
 
 To capture anything longer than a few seconds you'll need a closed-loop autopilot that can link turns down the fall line and hit features. It is also a useful test of the control model: if a simple controller can't link turns with it, a person will struggle too.
 
+My standing instructions in `AGENTS.md` ask you to test less than you're inclined to, and omp asks for checks that run in seconds. Both are aimed at re-running things out of habit. Here the instruments are how you steer, and I'm asking for them. Use the quick ones while you iterate, and run the long ones (the soak, the captures, the performance descents) when a level is ready to pass.
+
 ### Numbers
 
 A headless test suite that plays recorded inputs through the simulation and checks the physics. At least:
@@ -166,7 +168,7 @@ A headless test suite that plays recorded inputs through the simulation and chec
 
 ### Pictures
 
-Render replays on Box 4 with a stepped clock into short clips from both cameras, and watch them, slowing down around edge changes, takeoffs and landings. Check the motion between frames:
+Render replays on Box 4 with a stepped clock into short clips from both cameras, and go through them frame by frame around edge changes, takeoffs and landings. (`read` on a video returns a contact sheet, or a single frame by number or time.) Check the motion between frames:
 
 - In a clean carve the skis run along their own tracks. They don't slide sideways.
 - Skis sit on the snow surface, neither hovering nor buried, and tracks and spray appear under them at the moment of contact.
@@ -181,7 +183,9 @@ Render replays on Box 4 with a stepped clock into short clips from both cameras,
 
 ### Sound
 
-Render the soundtrack of the same replays offline to audio files and listen. The ski sound should stop within a frame of takeoff and return with a thump that scales with the landing. The hiss should rise with load. Groomed snow, ice and powder should be distinguishable without the picture. Wind should follow airspeed. There should be no clicks, dropouts or clipping.
+Render the soundtrack of the same replays offline to audio files and listen to them: `read` on an audio file should pass it to you as sound. The ski sound should stop within a frame of takeoff and return with a thump that scales with the landing. The hiss should rise with load. Groomed snow, ice and powder should be distinguishable without the picture. Wind should follow airspeed. There should be no clicks, dropouts or clipping.
+
+Measure the same things against the telemetry as well (levels, onsets, spectra), so the checks still hold if the audio doesn't reach you.
 
 ### Performance
 
@@ -207,9 +211,10 @@ If time runs short, I want the first three excellent rather than all five passab
 
 - Decide for yourself wherever this brief is silent. Note the decisions that matter in `NOTES.md`, along with the current state and what's next. It is for me afterwards and for you after a long gap.
 - If an approach stops working, change approach within the brief and keep going. The physics model, the renderer architecture and the control layout are all yours to rethink.
+- If you hand part of the work to a helper, point it at the sections of `PROMPT.md` that govern its part, since helpers start without this brief. Keep the feel loop (physics, camera, sound, tuning) in your own hands.
 - Don't substitute an easier result for the one asked for: no WebGL in place of WebGPU, no scripted motion in place of simulated motion, no downloaded asset in place of a generated one. If something can't be done, finish everything else and tell me exactly what is missing and why.
 - If you conclude that a number in this brief is wrong, change it and show me why in the report. Don't loosen a check just to pass it.
-- Keep your changes inside this directory, plus temporary directories and the usual package caches. No sudo, no system packages, no changes to my browser profile or system settings. Commit locally as each piece starts working. Don't push or add a remote.
+- Keep your changes inside this directory, plus temporary directories and the usual package caches. No sudo, no system packages, no changes to system settings. Use a Chrome you launch yourself with its own profile, never my own browser session. Commit locally as each piece starts working. Don't push or add a remote.
 - Post a short update when a level passes its checks or when you change direction, saying what works now and how you know. Skip routine narration.
 - When you finish, leave nothing running: no dev server, no Chrome, no held lab box.
 
