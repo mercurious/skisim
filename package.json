@@ -1,0 +1,21 @@
+{
+  "name": "fall-line",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "play": "node tools/play.mjs",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build --base ./",
+    "test": "node --test test/*.test.ts",
+    "capture": "node tools/capture.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@webgpu/types": "0.1.74",
+    "playwright-core": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

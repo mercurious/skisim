@@ -1,0 +1,223 @@
+import { DT, defaults, type Settings, type Surface } from './config.ts'
+import type { Intent } from './control.ts'
+import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
+import { sample, type Ground, type Terrain } from './terrain.ts'
+
+export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number }
+export type Mode = 'snow' | 'air' | 'crash'
+export interface State {
+  tick: number, mode: Mode, p: Vec, vel: Vec, normal: Vec, ground: number, frame: Basis, course: Vec, switch: boolean
+  snow: Surface, sink: number, speed: number, edge: number, fore: number, twist: number, pitch: number, flex: number, flexRate: number
+  attack: number, slip: number, yield: number, chatter: number, lean: number, crossover: number, pressure: number
+  load: number, leftLoad: number, rightLoad: number, leftEdge: number, rightEdge: number
+  bend: number, elastic: number, normalSpeed: number, height: number, lateral: number
+  butter: number, wheelie: number, plant: number, stroke: number
+  air: number, lastAir: number, momentum: Vec, thump: number, efh: number, impactTick: number, falls: number, crash: number
+}
+function initial(world: Terrain, c: Settings, drop: Drop): State {
+  const { x, z, speed = 0, yaw = 0, above = 0 } = drop
+  const { n, h, kind } = sample(world, x, z)
+  const travel = basis(n, direction(yaw))
+  return {
+    tick: 0, mode: above > 0 ? 'air' : 'snow',
+    p: v(x, h + c.body.height + above, z), vel: mul(travel.f, speed), normal: n, ground: h,
+    frame: basis(n, mul(travel.f, drop.switch ? -1 : 1)), course: travel.f, switch: !!drop.switch,
+    snow: kind, sink: 0, speed, edge: 0, fore: 0, twist: 0, pitch: 0, flex: 0, flexRate: 0,
+    attack: 0, slip: 0, yield: 0, chatter: 0, lean: 0, crossover: 0, pressure: n.y,
+    load: n.y, leftLoad: .5 * n.y, rightLoad: .5 * n.y, leftEdge: 0, rightEdge: 0,
+    bend: 0, elastic: 0, normalSpeed: 0, height: c.body.height, lateral: 0,
+    butter: 0, wheelie: 0, plant: 0, stroke: 0,
+    air: 0, lastAir: 0, momentum: v(), thump: 0, efh: 0, impactTick: -1, falls: 0, crash: 0,
+  }
+}
+
+export class Simulation {
+  world: Terrain
+  config: Settings
+  s: State
+  constructor(world: Terrain, drop: Drop, config = defaults()) {
+    this.world = world
+    this.config = config
+    this.s = initial(world, config, drop)
+  }
+
+  step(input: Intent) {
+    const { s, config: c } = this
+    const { body: b, ski: k } = c
+    const snow = c[s.snow]
+    s.tick++
+    const prevEdge = s.edge
+    s.edge = approach(s.edge, input.edge * DEG * k.maxEdge, DT, snow.response)
+    s.fore = approach(s.fore, input.fore, DT, .089)
+    s.twist = approach(s.twist, input.twist, DT, .11)
+    s.pitch = approach(s.pitch, input.pitch, DT, .09)
+    const old = s.flex
+    s.flex = approach(old, input.flex, DT, .045)
+    s.flexRate = approach(s.flexRate, (s.flex - old) / DT, DT, .029)
+    const releasing = Math.max(0, -s.flexRate)
+    s.stroke = approach(s.stroke, releasing, DT, releasing > s.stroke ? .016 : .12)
+    const rolling = (Math.abs(prevEdge) - Math.abs(s.edge)) / DT
+    const change = smooth(.18, 1.35, rolling) * smooth(.51, .285, Math.abs(prevEdge))
+    s.crossover = approach(s.crossover, change, DT, change > s.crossover ? .061 : .128)
+    if (s.edge * prevEdge <= 0 && s.edge !== prevEdge) s.plant = Math.sign(s.edge)
+    s.plant = approach(s.plant, 0, DT, .24)
+    s.thump = approach(s.thump, 0, DT, .103)
+
+    if (s.mode === 'air') this.fly()
+    else this.ride()
+
+    const hit = sample(this.world, s.p.x, s.p.z)
+    s.speed = length(s.vel)
+    s.normal = hit.n
+    s.ground = hit.h
+    s.snow = hit.kind
+    const depth = c[hit.kind].sink / (1 + (s.speed / k.planeSpeed) ** 2)
+    s.sink = approach(s.sink, depth, DT, .15)
+    s.height = s.p.y - hit.h + s.sink
+    s.normalSpeed = dot(s.vel, hit.n)
+    if (s.mode === 'snow') {
+      const f = unit(plane(s.vel, hit.n), s.course)
+      s.course = f
+      const angle = s.attack + s.butter + (s.switch ? PI : 0)
+      s.frame = basis(hit.n, rotate(f, hit.n, angle))
+      if (s.height > b.height + b.extension && s.normalSpeed > 0) this.leave()
+    } else if (s.height <= b.height && s.normalSpeed < 0) this.touch(hit)
+    return s
+  }
+
+  private ride() {
+    const { s, config: c } = this
+    const b = c.body, k = c.ski, snow = c[s.snow]
+    const n = s.normal, g = b.gravity, gN = g * n.y
+    const vn = dot(s.vel, n)
+    const vt = mad(s.vel, n, -vn)
+    const speed = length(vt)
+    const f = speed > .08 ? mul(vt, 1 / speed) : unit(plane(s.course, n))
+    const r = cross(n, f)
+    const flex = clamp(s.flex)
+    const rough = snow.rough * (.58 * Math.sin(7 * s.p.z + 3 * s.p.x) + .42 * Math.sin(12.7 * s.p.x - 3.3 * s.p.z))
+
+    // A unilateral, driven leg spring. Its work on the COM is N times normal velocity;
+    // no adjustment to forward speed is needed to pump a transition.
+    const rest = b.height - b.compression * flex - k.crossover * b.reflex * s.crossover
+    const compliance = (1 - flex * b.absorption) / Math.sqrt(snow.cushion)
+    const reach = Math.max(.04, b.height + b.extension - s.height)
+    const spring = (rest - s.height) * n.y * b.stiffness * compliance
+    const damping = -vn * b.damping * Math.sqrt(compliance)
+    const drive = b.push * Math.max(0, Math.min(9, -s.flexRate - b.pumpRate))
+    const N = clamp(gN * (1 + .13 * rough) + spring + damping + drive, 0, g * 6.5)
+    const support = N / g
+    const edge = Math.abs(s.edge), sign = Math.sign(s.edge)
+    const engaged = smooth(.02, .735, edge)
+    const pressure = smooth(.03, .72, support)
+    const tip = s.fore * (s.switch ? -1 : 1)
+    const nose = smooth(.69, .98, Math.abs(tip)) * (1 - smooth(.045, .32, edge))
+    s.wheelie = approach(s.wheelie, nose * Math.sign(tip), DT, .12)
+    const buttering = nose * smooth(.24, .81, Math.abs(s.twist))
+    if (buttering > .01) s.butter = wrap(s.butter + s.twist * buttering * DT * (3.2 + speed * .14))
+    else {
+      if (Math.abs(s.butter) > PI / 2) { s.butter = wrap(s.butter + PI); s.switch = !s.switch }
+      s.butter = approach(s.butter, 0, DT, .15)
+    }
+
+    // Geometric cut and finite shear cone are different constraints. At speed the
+    // ski cannot hold the ideal arc and its angle of attack builds progressively.
+    const curvature = sign * engaged * snow.cut * pressure * (1 + k.tipBite * tip) / (k.sidecut * Math.cos(edge))
+    const gSide = -g * r.y
+    const edgeLock = mix(.22, 1, engaged) * pressure * snow.cut
+    const target = speed * speed * curvature - gSide * edgeLock
+    const balance = Math.tan(edge) + k.angulation + .2 * (1 - engaged)
+    const yieldLimit = snow.grip * (.39 + .61 * Math.sin(edge)) * (1 + .11 * rough)
+    const capacity = Math.min(balance, yieldLimit) * N * (1 - .27 * Math.max(0, -tip) ** 2)
+    const ratio = Math.abs(target) / Math.max(.1, capacity)
+    const shear = smooth(.992, 1.56, ratio) * pressure
+    const scrape = smooth(.81, 1.18, ratio) * pressure
+    s.yield = approach(s.yield, shear, DT, .063)
+    s.chatter = approach(s.chatter, scrape * (1 - .45 * shear) + .17 * Math.abs(rough), DT, .025)
+    const chatter = Math.sin(s.tick * DT * TAU * k.chatter) * s.chatter * (.021 + snow.rough * .09)
+    const rail = capacity < .01 ? 0 : target / Math.pow(1 + Math.pow(ratio, k.gripKnee), 1 / k.gripKnee)
+    const drift = Math.sign(target) * k.driftAngle * DEG * (s.yield * (1 + .4 * Math.max(0, ratio - 1) / Math.max(1, ratio)) + .041 * scrape)
+    const washed = sign * .22 * Math.max(0, -tip) ** 3 * engaged
+    const steer = s.twist * Math.abs(s.twist) * (1 - nose)
+    const pivot = steer * k.pivot * DEG
+    s.attack = approach(s.attack, clamp(pivot + drift + washed, -1.55, 1.55), DT, k.pivotTime * (.75 + snow.response * 3))
+    const alpha = s.attack + s.butter
+    const sinA = Math.sin(alpha), cosA = Math.cos(alpha)
+    s.slip = -sinA * speed
+    const skid = smooth(.035, .52, Math.abs(steer) + Math.abs(Math.sin(s.butter)))
+    const cutForce = mix(rail * (1 + chatter), Math.sign(sinA) * N * Math.min(snow.grip, k.steer), skid)
+    const lateral = cutForce * cosA * smooth(.18, 2, speed)
+    const load = Math.hypot(N, lateral) / g
+    s.load = load
+    s.pressure = support
+    s.lateral = lateral
+    const bias = .36 * Math.tanh(lateral / (.65 * g))
+    s.leftLoad = load * (.5 + bias)
+    s.rightLoad = load - s.leftLoad
+    s.leftEdge = s.edge * (.942 + .058 * Math.sign(s.edge))
+    s.rightEdge = s.edge * (.942 - .058 * Math.sign(s.edge))
+    const inclination = Math.atan2(lateral, Math.max(.46 * g, N))
+    s.lean = approach(s.lean, clamp(inclination, -1.09, 1.09), DT, .121)
+
+    // Bend stores joules paid for by forward work. Only the recoverable fraction
+    // returns on release; the rest stays in the snow.
+    const flexForce = b.mass * load * g * (.5 + .5 * engaged)
+    const bend = approach(s.bend, flexForce / k.flexStiffness, DT, .063)
+    const elastic = .5 * k.flexStiffness * bend * bend
+    const cost = (elastic - s.elastic) / (b.mass * DT)
+    s.bend = bend
+    s.elastic = elastic
+    const cda = mix(b.standingCdA, b.tuckCdA, flex)
+    const drag = .5 * b.airDensity * cda * speed * speed / b.mass
+    const plough = Math.abs(sinA * cutForce) + snow.sink * N * .3 / (1 + (speed / k.planeSpeed) ** 2)
+    const brake = load * g * snow.glide * (1 + .31 * rough) + plough + drag
+    const along = -g * f.y - brake
+    const next = Math.max(0, speed + along * DT)
+    const paid = cost > 0 ? Math.min(cost, next * next / (2 * DT)) : cost * k.rebound
+    const energySpeed = Math.sqrt(Math.max(0, next * next - 2 * DT * paid))
+    const turn = clamp((gSide + lateral) * DT / Math.max(.3, speed), -.12, .12)
+    const tangent = mad(mul(f, Math.cos(turn)), r, Math.sin(turn))
+    const normal = vn + (N - gN) * DT
+    const newV = mad(mul(tangent, energySpeed), n, normal)
+    s.p = mad(s.p, add(s.vel, newV), DT * .5)
+    s.vel = newV
+    // Hard anatomical bottom-out. An impact must dissipate, never reflect.
+    if (reach > .64 && normal < 0 && s.height < .36) {
+      s.vel = plane(newV, n)
+      s.p.y += .36 - s.height
+    }
+  }
+
+  private leave() {
+    const s = this.s
+    s.mode = 'air'
+    s.air = 0
+    s.leftLoad = s.rightLoad = s.load = s.pressure = s.lateral = 0
+    s.chatter = s.yield = s.slip = 0
+  }
+  private fly() {
+    const s = this.s, g = this.config.body.gravity
+    s.air += DT
+    s.p = mad(s.p, s.vel, DT)
+    s.p.y -= .5 * g * DT * DT
+    s.vel = v(s.vel.x, s.vel.y - g * DT, s.vel.z)
+    s.lean = approach(s.lean, 0, DT, .22)
+  }
+  private touch(hit: Ground) {
+    const s = this.s
+    s.mode = 'snow'
+    s.efh = s.normalSpeed ** 2 / (2 * this.config.body.gravity)
+    s.thump = Math.sqrt(s.efh)
+    s.impactTick = s.tick
+    s.lastAir = s.air
+    s.air = 0
+    s.course = unit(plane(s.vel, hit.n), s.course)
+    s.frame = basis(hit.n, mul(s.course, s.switch ? -1 : 1))
+  }
+}
+
+export function skiFrame(frame: Basis, edge: number) { return { ...frame, u: rotate(frame.u, frame.f, -edge), r: rotate(frame.r, frame.f, -edge) } }
+export function energy(s: State, config: Settings) {
+  return config.body.mass * (s.p.y * config.body.gravity + dot(s.vel, s.vel) / 2) + s.elastic
+}
+export function base(s: State): Vec { return v(s.p.x, s.ground - s.sink, s.p.z) }

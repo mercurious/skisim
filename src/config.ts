@@ -1,0 +1,70 @@
+// Each tuple is [initial, minimum, maximum, step]. Used both headless and by the live editor.
+type Ranges = Record<string, readonly [number, number, number, number]>
+function snow(glide: number, grip: number, response: number, sink: number, cushion: number, rough: number, cut: number): Ranges {
+  return {
+    glide: [glide, 0, 1.5, .001], grip: [grip, 0, 4, .01], response: [response, .01, 1, .005],
+    sink: [sink, 0, .75, .01], cushion: [cushion, .2, 4, .01], rough: [rough, 0, 1, .01], cut: [cut, 0, 1.2, .01],
+  }
+}
+export const surfaces = {
+  groom: snow(.034, 2.2, .065, .008, 1, .02, 1),
+  ice: snow(.015, .39, .055, .001, .72, .88, .89),
+  powder: snow(.068, 1.52, .285, .48, 2.7, .04, .76),
+  crust: snow(.074, 1.29, .099, .046, .97, .73, .9),
+  chop: snow(.088, 1.40, .13, .118, 1.25, .64, .89),
+  corn: snow(.089, 1.65, .105, .07, 1.22, .27, .94),
+  slush: snow(.146, 1.1, .155, .16, 1.42, .22, .88),
+  grass: snow(.26, 1.13, .145, .029, .79, .56, .61),
+  dirt: snow(.39, .98, .125, .011, .65, .83, .52),
+  scree: snow(.53, .79, .13, .02, .67, .96, .47),
+  rock: snow(.78, .28, .06, 0, .43, 1, .27),
+  wood: snow(.025, .042, .065, 0, .61, .21, 0),
+  metal: snow(.012, .018, .05, 0, .49, .13, 0),
+  lake: snow(.011, .22, .05, 0, .58, .48, .68),
+}
+export type Surface = keyof typeof surfaces
+export const materials = Object.keys(surfaces) as Surface[]
+export const ranges = {
+  body: {
+    mass: [90, 45, 130, 1], gravity: [9.81, 2, 16, .01], airDensity: [1.07, .7, 1.3, .01],
+    standingCdA: [.56, .1, 1.4, .01], tuckCdA: [.217, .08, .7, .001], reflex: [.86, 0, 1, .01],
+    height: [.98, .86, 1.12, .01], compression: [.39, .18, .48, .01], extension: [.112, .04, .21, .001],
+    stiffness: [411, 80, 880, 1], damping: [26, 3, 55, .5], absorption: [.68, .1, 1, .01],
+    push: [1.45, 0, 4, .01], pumpRate: [2.5, .5, 6, .01],
+  },
+  ski: {
+    length: [1.85, 1.3, 2.2, .01], waist: [.11, .065, .16, .001], sidecut: [20, 10, 45, .1],
+    maxEdge: [64, 35, 79, .1], angulation: [.105, 0, .4, .005], tipBite: [.21, 0, .6, .01],
+    gripKnee: [12, 2, 26, .5], chatter: [32, 14, 60, 1], driftAngle: [7.8, 1, 26, .1],
+    steer: [1.06, .4, 2, .01], pivot: [79, 25, 90, 1], pivotTime: [.115, .04, .44, .005],
+    flexStiffness: [50000, 15000, 120000, 100], rebound: [.73, 0, 1, .01],
+    planeSpeed: [8.7, 4, 22, .1], crossover: [.086, 0, .18, .001], stance: [.395, .28, .65, .005],
+  },
+  controls: {
+    attack: [.34, .06, .9, .01], release: [.205, .05, .8, .005], legAttack: [.23, .05, .8, .005],
+    legRelease: [.091, .04, .6, .001], deadzone: [.085, 0, .3, .005], mouseGain: [.008, .001, .04, .001],
+    vibration: [.76, 0, 1, .01], rewind: [2.4, .5, 6, .1],
+  },
+  camera: {
+    fov: [61, 36, 100, .5], povFov: [83, 55, 116, .5], speedFov: [10, 0, 28, .5],
+    bank: [.21, 0, .82, .01], sink: [.19, 0, .55, .01], float: [.215, 0, .65, .01],
+    blur: [.28, 0, 1, .01], steady: [0, 0, 1, 1], distance: [4.15, 1.95, 8, .05],
+    height: [1.33, .45, 2.6, .01], turnLag: [.19, .03, .65, .005],
+  },
+  sound: {
+    master: [.77, 0, 1.4, .01], wind: [.7, 0, 1.5, .01], skis: [1, 0, 2, .01],
+    thump: [.83, 0, 1.7, .01], pass: [.81, 0, 1.6, .01],
+  },
+  view: {
+    hour: [16.45, 7, 17.8, .05], haze: [.93, .1, 3, .01], glitter: [.66, 0, 2, .01],
+    detail: [1, .4, 1.5, .05], scale: [1, .35, 1.25, .05], autoScale: [1, 0, 1, 1],
+    spray: [1, 0, 2, .01], shadows: [1, 0, 1, 1],
+  },
+  ...surfaces,
+} as const
+export type Settings = { -readonly [K in keyof typeof ranges]: { -readonly [J in keyof typeof ranges[K]]: number } }
+export function defaults(): Settings {
+  return Object.fromEntries(Object.entries(ranges).map(([key, group]) => [key,
+    Object.fromEntries(Object.entries(group).map(([name, range]) => [name, range[0]]))])) as Settings
+}
+export const HZ = 240, DT = 1 / HZ
