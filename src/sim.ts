@@ -1,33 +1,38 @@
 import { DT, defaults, type Settings, type Surface } from './config.ts'
 import type { Intent } from './control.ts'
 import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
-import { sample, type Ground, type Terrain } from './terrain.ts'
+import { sample, type Terrain } from './terrain.ts'
+import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from './flight.ts'
 
-export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number }
+export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number, velocity?: Vec }
 export type Mode = 'snow' | 'air' | 'crash'
-export interface State {
+export interface State extends Flight {
   tick: number, mode: Mode, p: Vec, vel: Vec, normal: Vec, ground: number, frame: Basis, course: Vec, switch: boolean
   snow: Surface, sink: number, speed: number, edge: number, fore: number, twist: number, pitch: number, flex: number, flexRate: number
   attack: number, slip: number, yield: number, chatter: number, lean: number, crossover: number, pressure: number
   load: number, leftLoad: number, rightLoad: number, leftEdge: number, rightEdge: number
   bend: number, elastic: number, normalSpeed: number, height: number, lateral: number
   butter: number, wheelie: number, plant: number, stroke: number
-  air: number, lastAir: number, momentum: Vec, thump: number, efh: number, impactTick: number, falls: number, crash: number
+  air: number, lastAir: number, thump: number, efh: number, impactTick: number, falls: number, crash: number
 }
 function initial(world: Terrain, c: Settings, drop: Drop): State {
   const { x, z, speed = 0, yaw = 0, above = 0 } = drop
   const { n, h, kind } = sample(world, x, z)
   const travel = basis(n, direction(yaw))
+  const frame = basis(n, mul(travel.f, drop.switch ? -1 : 1))
+  const vel = drop.velocity ?? mul(travel.f, speed)
+  const pressure = above ? 0 : n.y
   return {
+    ...atRest(frame, c),
     tick: 0, mode: above > 0 ? 'air' : 'snow',
-    p: v(x, h + c.body.height + above, z), vel: mul(travel.f, speed), normal: n, ground: h,
-    frame: basis(n, mul(travel.f, drop.switch ? -1 : 1)), course: travel.f, switch: !!drop.switch,
-    snow: kind, sink: 0, speed, edge: 0, fore: 0, twist: 0, pitch: 0, flex: 0, flexRate: 0,
-    attack: 0, slip: 0, yield: 0, chatter: 0, lean: 0, crossover: 0, pressure: n.y,
-    load: n.y, leftLoad: .5 * n.y, rightLoad: .5 * n.y, leftEdge: 0, rightEdge: 0,
-    bend: 0, elastic: 0, normalSpeed: 0, height: c.body.height, lateral: 0,
+    p: v(x, h + c.body.height + above, z), vel, normal: n, ground: h,
+    frame, course: travel.f, switch: !!drop.switch,
+    snow: kind, sink: 0, speed: length(vel), edge: 0, fore: 0, twist: 0, pitch: 0, flex: 0, flexRate: 0,
+    attack: 0, slip: 0, yield: 0, chatter: 0, lean: 0, crossover: 0, pressure,
+    load: pressure, leftLoad: .5 * pressure, rightLoad: .5 * pressure, leftEdge: 0, rightEdge: 0,
+    bend: 0, elastic: 0, normalSpeed: dot(vel, n), height: c.body.height + above, lateral: 0,
     butter: 0, wheelie: 0, plant: 0, stroke: 0,
-    air: 0, lastAir: 0, momentum: v(), thump: 0, efh: 0, impactTick: -1, falls: 0, crash: 0,
+    air: 0, lastAir: 0, thump: 0, efh: 0, impactTick: -1, falls: 0, crash: 0,
   }
 }
 
@@ -49,8 +54,11 @@ export class Simulation {
     const prevEdge = s.edge
     s.edge = approach(s.edge, input.edge * DEG * k.maxEdge, DT, snow.response)
     s.fore = approach(s.fore, input.fore, DT, .089)
-    s.twist = approach(s.twist, input.twist, DT, .11)
-    s.pitch = approach(s.pitch, input.pitch, DT, .09)
+    const twist = s.twist, pitch = s.pitch
+    s.twist = approach(twist, input.twist, DT, .11)
+    s.pitch = approach(pitch, input.pitch, DT, .09)
+    s.twistRate = (s.twist - twist) / DT
+    s.pitchRate = (s.pitch - pitch) / DT
     const old = s.flex
     s.flex = approach(old, input.flex, DT, .045)
     s.flexRate = approach(s.flexRate, (s.flex - old) / DT, DT, .029)
@@ -63,7 +71,8 @@ export class Simulation {
     s.plant = approach(s.plant, 0, DT, .24)
     s.thump = approach(s.thump, 0, DT, .103)
 
-    if (s.mode === 'air') this.fly()
+    if (s.mode === 'air') freeFall(s, c, input)
+    else if (s.mode === 'crash') tumble(s, c, this.world)
     else this.ride()
 
     const hit = sample(this.world, s.p.x, s.p.z)
@@ -79,9 +88,12 @@ export class Simulation {
       const f = unit(plane(s.vel, hit.n), s.course)
       s.course = f
       const angle = s.attack + s.butter + (s.switch ? PI : 0)
-      s.frame = basis(hit.n, rotate(f, hit.n, angle))
-      if (s.height > b.height + b.extension && s.normalSpeed > 0) this.leave()
-    } else if (s.height <= b.height && s.normalSpeed < 0) this.touch(hit)
+      s.frame = s.pressure < .025 && s.normalSpeed > .1 ? s.contact : basis(hit.n, rotate(f, hit.n, angle))
+      if (s.height > b.height + b.extension && s.normalSpeed > 0) lift(s)
+    } else if (s.mode === 'air') {
+      spot(s, c)
+      if (s.height <= b.height - .16 * s.flex && s.normalSpeed < 0) land(s, c, hit)
+    }
     return s
   }
 
@@ -99,9 +111,11 @@ export class Simulation {
 
     // A unilateral, driven leg spring. Its work on the COM is N times normal velocity;
     // no adjustment to forward speed is needed to pump a transition.
-    const rest = b.height - b.compression * flex - k.crossover * b.reflex * s.crossover
+    const impactWindow = s.impactTick >= 0 && (s.tick - s.impactTick) * DT < .22
+    const compression = clamp(b.height - s.height, 0, .46)
+    s.soak = Math.max(approach(s.soak, 0, DT, c.flight.soakTime), impactWindow ? compression * c.flight.reboundLoss : 0)
+    const rest = b.height - Math.max(b.compression * flex, s.soak) - k.crossover * b.reflex * s.crossover
     const compliance = (1 - flex * b.absorption) / Math.sqrt(snow.cushion)
-    const reach = Math.max(.04, b.height + b.extension - s.height)
     const spring = (rest - s.height) * n.y * b.stiffness * compliance
     const damping = -vn * b.damping * Math.sqrt(compliance)
     const drive = b.push * Math.max(0, Math.min(9, -s.flexRate - b.pumpRate))
@@ -151,6 +165,7 @@ export class Simulation {
     s.load = load
     s.pressure = support
     s.lateral = lateral
+    torque(s, c, f)
     const bias = .36 * Math.tanh(lateral / (.65 * g))
     s.leftLoad = load * (.5 + bias)
     s.rightLoad = load - s.leftLoad
@@ -182,38 +197,12 @@ export class Simulation {
     s.p = mad(s.p, add(s.vel, newV), DT * .5)
     s.vel = newV
     // Hard anatomical bottom-out. An impact must dissipate, never reflect.
-    if (reach > .64 && normal < 0 && s.height < .36) {
+    if (normal < 0 && s.height < .36) {
       s.vel = plane(newV, n)
       s.p.y += .36 - s.height
     }
   }
 
-  private leave() {
-    const s = this.s
-    s.mode = 'air'
-    s.air = 0
-    s.leftLoad = s.rightLoad = s.load = s.pressure = s.lateral = 0
-    s.chatter = s.yield = s.slip = 0
-  }
-  private fly() {
-    const s = this.s, g = this.config.body.gravity
-    s.air += DT
-    s.p = mad(s.p, s.vel, DT)
-    s.p.y -= .5 * g * DT * DT
-    s.vel = v(s.vel.x, s.vel.y - g * DT, s.vel.z)
-    s.lean = approach(s.lean, 0, DT, .22)
-  }
-  private touch(hit: Ground) {
-    const s = this.s
-    s.mode = 'snow'
-    s.efh = s.normalSpeed ** 2 / (2 * this.config.body.gravity)
-    s.thump = Math.sqrt(s.efh)
-    s.impactTick = s.tick
-    s.lastAir = s.air
-    s.air = 0
-    s.course = unit(plane(s.vel, hit.n), s.course)
-    s.frame = basis(hit.n, mul(s.course, s.switch ? -1 : 1))
-  }
 }
 
 export function skiFrame(frame: Basis, edge: number) { return { ...frame, u: rotate(frame.u, frame.f, -edge), r: rotate(frame.r, frame.f, -edge) } }

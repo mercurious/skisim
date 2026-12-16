@@ -28,6 +28,7 @@ async function main() {
   const gpu = await connect(canvas, failure)
   const renderer = new Renderer(gpu)
   const camera = new Camera(), clock = new Clock(), audio = new Audio()
+  const cameraHistory: object[] = []
   const c = defaults(), automatic = neutral()
   let name = query.get('line') || 'range', seed = Number(query.get('seed')) || 1949
   let route = line(name, seed), run = new Session(route.terrain, route.drop, c)
@@ -43,7 +44,7 @@ async function main() {
   }
   function reset() {
     run = new Session(route.terrain, route.drop, c)
-    renderer.traces.reset(); clock.reset(); camera.reset()
+    renderer.traces.reset(); clock.reset(); camera.reset(); cameraHistory.length = 0
     Object.assign(automatic, neutral()); input.clear()
     dirty = true; waiting = !manual; paused = rewinding = false
   }
@@ -80,9 +81,11 @@ async function main() {
   }
   function step(u: Intent, rewind: boolean) {
     if (pilot && !run.replaying && !rewind) u = route.steer(run.state, c, automatic)
+    if (!manual && !rewind) cameraHistory[run.state.tick % run.historyTicks] = camera.snapshot()
     const s = run.advance(u, rewind)
     renderer.traces.step(s, c, route.terrain)
-    camera.step(s, c, route.terrain)
+    if (rewind) Object.assign(camera, cameraHistory[s.tick % run.historyTicks])
+    else camera.step(s, c, route.terrain)
     rewinding = rewind
   }
   function render(width?: number, height?: number) {

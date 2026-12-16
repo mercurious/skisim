@@ -11,11 +11,13 @@ const pants = paint(0x273346), fabric = paint(0x35455b), steel = paint(0x737c80)
 const amber = paint(0xff910e), gold = paint(0xffc02d), mint = paint(0x61ebcf), rubber = paint(0x252732)
 
 function ski(m: Mesh, leg: Leg, s: State, c: Settings, t: Terrain) {
-  const { foot, frame: f } = leg
+  const loose = s.loose[leg.side < 0 ? 0 : 1]
+  const board = loose ? { ...leg, frame: loose.frame, foot: loose.p } : leg
+  const f = board.frame
   let previous = 0
   for (let i = 0; i <= 24; i++) {
     const u = i / 12 - 1
-    const p = skiPoint(leg, s, c, t, u)
+    const p = skiPoint(board, s, c, t, u)
     const half = .5 * (c.ski.waist + .032 * u * u) * (i === 0 || i === 24 ? .62 : 1)
     const color = i <= 2 ? mint : i === 19 ? white : i === 20 ? navy : i >= 21 ? gold : i >= 15 ? mint : dark
     const id = m.count
@@ -30,12 +32,13 @@ function ski(m: Mesh, leg: Leg, s: State, c: Settings, t: Terrain) {
     }
     previous = id
   }
-  m.box(along(foot, f, 0, .041, 0), f, .094, .037, .428, dark)
-  m.box(along(foot, f, 0, .075, -.18), f, .111, .095, .084, steel, -2)
-  m.box(along(foot, f, 0, .076, .176), f, .116, .071, .085, amber, -2)
-  m.box(along(foot, f, 0, .094, 0), f, .117, .077, .29, navy)
-  m.ball(along(foot, f, 0, .135, .038), f, .065, .078, .119, white, -2)
-  const cuffFrame = bone(leg.ankle, leg.knee, f.f)
+  m.box(along(board.foot, f, 0, .041, 0), f, .094, .037, .428, dark)
+  m.box(along(board.foot, f, 0, .075, -.18), f, .111, .095, .084, steel, -2)
+  m.box(along(board.foot, f, 0, .076, .176), f, .116, .071, .085, amber, -2)
+  const { foot, frame } = leg
+  m.box(along(foot, frame, 0, .094, 0), frame, .117, .077, .29, navy)
+  m.ball(along(foot, frame, 0, .135, .038), frame, .065, .078, .119, white, -2)
+  const cuffFrame = bone(leg.ankle, leg.knee, frame.f)
   m.loft(leg.ankle, cuffFrame, [[-.045, .064, .07], [.057, .073, .083], [.083, .075, .08, amber], [.156, .073, .082, white]], white, 9, -2)
 }
 function garment(m: Mesh, a: Vec, b: Vec, forward: Vec, radius: number, color: Vec, trim: Vec, wind: number) {

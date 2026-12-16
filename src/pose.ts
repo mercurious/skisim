@@ -1,5 +1,5 @@
 import { DT, type Settings } from './config.ts';
-import { add, along, basis, blend, clamp, cross, dot, length, mad, mix, mul, sub, turn, unit, v, type Basis, type Vec } from './math.ts';
+import { add, along, basis, blend, clamp, cross, dot, length, mad, mix, mul, smooth, sub, turn, unit, v, type Basis, type Vec } from './math.ts';
 import { base, skiFrame, type State } from './sim.ts';
 import { sample, type Terrain } from './terrain.ts';
 
@@ -21,9 +21,14 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
   const edge = (side < 0 ? s.leftEdge : s.rightEdge) * (s.switch ? -1 : 1)
   const stance = k.stance * (1 + .17 * Math.abs(s.lean))
   const foot = along(base(s), frame, side * .5 * stance, 0, side * s.lean * .077)
-  if (air) {
-    const p = along(s.p, frame, side * stance * (.46 - .17 * s.flex), -.99 + .46 * s.flex, .26 * s.flex)
-    return { foot: p, frame: turn(frame, frame.r, .19 * s.flex) }
+  if (air || s.mode === 'crash') {
+    const grab = Math.max(s.grabL, s.grabR)
+    const fold = Math.max(s.flex, grab, s.mode === 'crash' ? .72 : 0)
+    const p = along(s.p, frame, side * stance * (.47 - .17 * fold), -.99 + .52 * fold + .084 * grab, .26 * fold)
+    const ease = air ? smooth(0, .15, s.air) * (s.normalSpeed < 0 ? smooth(.02, .88, s.height - c.body.height) : 1) : 1
+    const free = along(s.p, frame, side * stance * .5, 0, 0)
+    free.y -= c.body.height - .15 * fold
+    return { foot: blend(free, p, ease), frame: turn(frame, frame.r, .19 * fold * ease) }
   }
   const ground = sample(t, foot.x, foot.z)
   foot.y = ground.h - s.sink + .009 + .5 * k.waist * Math.abs(Math.sin(edge))
@@ -34,19 +39,22 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
 }
 export function pose(s: State, c: Settings, t: Terrain): Pose {
   const air = s.mode === 'air', backwards = s.switch ? -1 : 1
-  const frame = s.frame, flex = s.flex
+  const grab = Math.max(s.grabL, s.grabR)
+  const crash = s.mode === 'crash' ? 1 - smooth(c.flight.recovery - .43, c.flight.recovery, s.crash) : 0
+  const frame = s.frame, flex = Math.max(s.flex, grab, crash * .74)
   const balance = clamp(s.lean * backwards, -1.05, 1.05)
   const bodyLean = balance * .74
   const hips = turn(frame, frame.f, -bodyLean * .34)
   const travel = mul(s.course, backwards)
-  const quiet = basis(frame.u, unit(blend(frame.f, travel, air ? 0 : .39)))
+  const quiet = air ? s.rigid : basis(frame.u, unit(blend(frame.f, travel, .39 * (1 - crash))))
   const incline = turn(quiet, quiet.f, -bodyLean * .46)
   const wound = turn(incline, incline.u, .42 * s.twist)
-  const pitch = .26 + .49 * flex + .115 * s.fore + .18 * s.pitch + .12 * clamp(s.load - 1)
+  const pitch = .26 + .49 * flex + .115 * s.fore + .18 * s.pitch + .12 * clamp(s.load - 1) + .43 * grab - .54 * crash
   const torso = turn(wound, wound.r, pitch)
   const drop = .16 * Math.max(0, 1 - Math.cos(balance)) + .047 * clamp(s.load - 1) + .08 * s.thump
   const h = clamp(.905 + (s.height - c.body.height) * .81 - drop, .405, .985)
-  const waist = air ? mad(s.p, frame.u, -.105) : along(base(s), frame, .62 * Math.sin(bodyLean), h, -.096 - flex * .17 + s.fore * .14)
+  const standing = along(base(s), frame, .62 * Math.sin(bodyLean), h, -.096 - flex * .17 + s.fore * .14)
+  const waist = air ? mad(s.p, frame.u, -.105) : blend(standing, mad(s.p, frame.f, -.18), crash)
   const neck = mad(waist, torso.u, .551)
   const helmet = turn(turn(quiet, quiet.f, -bodyLean * .27), quiet.r, .08 + .14 * flex)
   const head = along(neck, helmet, 0, .138, .055)
@@ -60,7 +68,10 @@ export function pose(s: State, c: Settings, t: Terrain): Pose {
     const knee = joint(hip, ankle, kneePole, .451, .457)
     const shoulder = along(neck, torso, side * .202, -.098, 0)
     const plant = clamp(s.plant * side) * (air ? 0 : 1)
-    const hand = along(shoulder, quiet, side * (.257 - flex * .17), -.33 - plant * .1 + flex * .15, .403 + plant * .112 + .036 * Math.sin(s.tick * DT * 6 + side))
+    const open = along(shoulder, quiet, side * (.257 - flex * .17 + (air ? .17 * (1 - flex) : 0)), -.33 - plant * .1 + flex * .15, .403 + plant * .112 + .036 * Math.sin(s.tick * DT * 6 + side))
+    const hold = side < 0 ? s.grabL : s.grabR
+    const hand = blend(open, along(foot, ski, side * .052, .035, .22 + .31 * s.reach), smooth(0, 1, hold))
+    if (crash && s.crash < .4) hand.y = mix(hand.y, t.height(hand.x, hand.z) + .035, smooth(.05, .23, s.crash))
     const elbow = joint(shoulder, hand, along(v(), quiet, side * .51, -.48, -1), .328, .347)
     const trailing = unit(along(v(), quiet, side * .11, -.62 - plant * .49, -.82 + plant * .84))
     const pole = mad(hand, trailing, 1.105)

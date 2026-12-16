@@ -2,6 +2,8 @@ import { DT, type Settings } from './config.ts'
 import { neutral, type Intent } from './control.ts'
 import { TAU, smooth } from './math.ts'
 import { pilot } from './pilot.ts'
+import { cliffRange, takeoffRange } from './features.ts'
+import { airInput, throws, under } from './sets.ts'
 import type { Drop, State } from './sim.ts'
 import { range, slope, wave, type Terrain } from './terrain.ts'
 
@@ -17,7 +19,20 @@ export function line(name: string, seed = 1949): LineSpec {
     label, terrain, drop: { x, z: 0, speed },
     steer: (s, c, out) => pilot(s, c, { center: x, width: 5.3, period: 5.28, targetSpeed: 16 }, out),
   })
+  const key = name.replace(/-short$/, '')
+  if (Object.hasOwn(throws, key)) {
+    const plan = name === key ? throws[key] : { ...throws[key], ...under[key] }
+    return {
+      label: '20 m table', terrain: takeoffRange(seed),
+      drop: { x: 0, z: -40, speed: plan.speed, switch: plan.backwards },
+      steer: (s, _, out) => airInput(s, plan, out),
+    }
+  }
   switch (name) {
+    case 'cliff':
+    case 'flat':
+      return { label: 'Six metre drop', terrain: cliffRange(6, name === 'flat' ? 0 : 35, 'groom', 12, seed),
+        drop: { x: 0, z: -12, speed: 12.5 }, steer: (_, __, out) => out }
     case 'powder': return lane('Powder field', -52, 12)
     case 'ice': return lane('Scoured ice', 102, 12)
     case 'rollers': return { ...lane('Roller line', 55, 14.5, range(seed, 5)), steer(s, _, out) {

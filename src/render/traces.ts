@@ -20,9 +20,12 @@ export class Traces {
     if (s.tick < this.stamp) {
       while (this.marks.length && this.marks.at(-1)!.tick > s.tick) this.marks.pop()
       while (this.chips.length && this.chips.at(-1)!.tick > s.tick) this.chips.pop()
+      this.stamp = s.tick
+      return
     }
+    if (s.tick === this.stamp) return
     this.stamp = s.tick
-    if (s.tick % step || s.speed < .65 || s.mode === 'air' || s.pressure < .018) return
+    if (s.tick % step || s.speed < .65 || s.mode !== 'snow' || s.pressure < .018) return
     const power = Math.abs(s.slip) * Math.min(1.5, s.load) + .53 * s.thump + s.chatter * .26
     const powder = s.snow === 'powder', wet = s.snow === 'slush' || s.snow === 'corn'
     const dry = s.snow === 'rock' || s.snow === 'dirt' || s.snow === 'scree' || s.snow === 'grass'

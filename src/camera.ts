@@ -29,7 +29,12 @@ export class Camera {
   private elevation = 0
   private active = false
   private eyeY = 0
+  private headFrame = basis(UP, direction(0))
   reset() { this.active = false }
+  snapshot() {
+    const { yaw, slope, bank, load, lift, fov, elevation, active, eyeY, headFrame } = this
+    return { yaw, slope, bank, load, lift, fov, elevation, active, eyeY, headFrame }
+  }
   step(s: State, c: Settings, world: Terrain) {
     const p = c.camera
     const dt = this.active ? DT : 100
@@ -50,6 +55,15 @@ export class Camera {
     this.fov = approach(this.fov, p.speedFov * smooth(4, 36, s.speed), dt, .39)
     const predicted = this.eyeY + s.vel.y * DT
     this.eyeY = approach(predicted, s.p.y, dt, .094 - .045 * Math.min(1, this.load))
+    const slopeF = rotate(f, direction(this.yaw + Math.PI / 2), -this.slope)
+    const slopeUp = cross(slopeF, direction(this.yaw + Math.PI / 2))
+    const facing = s.switch ? mul(s.frame.f, -1) : s.frame.f
+    const tracking = air && !p.steady
+    const desired = tracking ? basis(s.rigid.u, s.switch ? mul(s.rigid.f, -1) : s.rigid.f)
+      : basis(slopeUp, unit(blend(slopeF, facing, s.mode === 'snow' ? .33 : 0)))
+    const response = decay(dt, tracking ? .029 : .057)
+    const headUp = unit(blend(this.headFrame.u, desired.u, response))
+    this.headFrame = basis(headUp, unit(blend(this.headFrame.f, desired.f, response)))
     this.active = true
   }
   view(s: State, c: Settings, world: Terrain, head: Vec, aspect: number): View {
@@ -67,12 +81,10 @@ export class Camera {
       return { eye, f: v(0, -1, 0), r: v(1), u: v(0, 0, 1), fov: 62, blur: 0 }
     }
     if (this.lens === 'pov') {
-      const inFlight = s.mode === 'air' && !cfg.steady
-      const onAxis = s.switch ? mul(s.frame.f, -1) : s.frame.f
-      const body = inFlight ? s.frame : basis(up, unit(blend(forward, onAxis, s.mode === 'air' ? 0 : .33)))
+      const body = this.headFrame
       const eye = mad(mad(head, body.f, -.058), body.u, this.elevation * .45)
       eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
-      const gaze = rotate(body.f, body.r, (inFlight ? 18 : 25 - this.fov * .17) * DEG)
+      const gaze = rotate(body.f, body.r, (25 - 7 * this.lift - this.fov * .17) * DEG)
       const r = rotate(body.r, gaze, this.bank)
       fov = cfg.povFov + this.fov + extra
       return { eye, r, f: gaze, u: cross(gaze, r), fov, blur }

@@ -42,7 +42,7 @@ export class Session {
   sim: Simulation
   run: Replay
   private history: State[] = []
-  private seconds = 15
+  readonly historyTicks = 15 * HZ
   private rewindRemainder = 0
   private replayIndex = 0
   private playhead = neutral()
@@ -69,7 +69,7 @@ export class Session {
   }
   advance(input: Intent, rewind = false) {
     const { sim, run } = this
-    const size = HZ * this.seconds
+    const size = this.historyTicks
     const tick = sim.s.tick
     if (rewind) {
       this.rewindRemainder += sim.config.controls.rewind

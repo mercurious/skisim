@@ -26,7 +26,8 @@ export class UI {
     for (const element of document.querySelectorAll<HTMLButtonElement>('button[data-action]')) {
       element.onclick = () => { element.blur(); action(element.dataset.action!) }
     }
-    for (const key of ['camera', 'body', 'controls', 'view', 'sound', 'ski', ...Object.keys(ranges).slice(6)]) {
+    const first = ['camera', 'body', 'controls', 'view', 'sound', 'ski', 'flight']
+    for (const key of [...first, ...Object.keys(ranges).filter(key => !first.includes(key))]) {
       this.group.add(new Option(human(key), key))
     }
     this.group.onchange = () => this.tune()
@@ -37,7 +38,7 @@ export class UI {
       dt.textContent = label
       dl.append(dt, dd); this.metrics.push(dd)
     }
-    for (const [key, name] of Object.entries({ range: 'Groomed piste', rollers: 'Roller line', ice: 'Scoured ice', powder: 'Powder field' })) {
+    for (const [key, name] of Object.entries({ range: 'Groomed piste', rollers: 'Roller line', ice: 'Scoured ice', powder: 'Powder field', jump: '20 m table', cliff: 'Six metre drop' })) {
       const button = document.createElement('button')
       button.textContent = name
       button.onclick = () => action(`line:${key}`)

@@ -40,6 +40,15 @@ export const ranges = {
     flexStiffness: [50000, 15000, 120000, 100], rebound: [.73, 0, 1, .01],
     planeSpeed: [8.7, 4, 22, .1], crossover: [.086, 0, .18, .001], stance: [.395, .28, .65, .005],
   },
+  flight: {
+    pitchInertia: [16.2, 7, 34, .1], yawInertia: [6.6, 3, 16, .1], flipRatio: [2.04, 1, 2.9, .01],
+    spinRatio: [1.78, 1, 2.8, .01], lever: [.164, .05, .36, .001], throwLever: [.141, .02, .31, .001],
+    torqueMemory: [.172, .05, .32, .001], shoulderTransfer: [.61, .1, 1.4, .01], carveTransfer: [.76, 0, 1.3, .01],
+    transition: [.36, 0, 1, .01], rollTransfer: [.68, 0, 2, .01], grabReach: [.165, .05, .4, .005],
+    spotAngle: [31, 0, 52, 1], spotWindow: [.37, .1, .65, .01], landingAngle: [22, 8, 38, 1],
+    cleanHeight: [1.25, .45, 2, .05], crashHeight: [2.72, 1.5, 4.5, .01], reboundLoss: [.83, .4, .98, .01],
+    soakTime: [.226, .12, .48, .002], recovery: [1.86, 1.25, 2.5, .01], tumbleFriction: [.79, .35, 1.4, .01],
+  },
   controls: {
     attack: [.34, .06, .9, .01], release: [.205, .05, .8, .005], legAttack: [.23, .05, .8, .005],
     legRelease: [.091, .04, .6, .001], deadzone: [.085, 0, .3, .005], mouseGain: [.008, .001, .04, .001],
