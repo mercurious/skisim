@@ -3,6 +3,7 @@ import { easement } from './features.ts';
 import { DEG, hash, mix, random, smooth, TAU } from './math.ts';
 import { coverage, shape, type Patch, type Shape, type Takeoff } from './shaping.ts';
 import type { Terrain } from './terrain.ts';
+import { Works, lakeEdge, roadZ } from './works.ts'
 
 export const vertical = 2000, bottom = 5600, parkX = -82, limit = 460
 export const zones = [
@@ -34,6 +35,7 @@ export class Mountain implements Terrain {
   private cache?: Row
   private buckets = new Map<number, Patch[]>()
   takeoffs: Takeoff[] = []
+  works: Works
   constructor(seed: number) {
     this.seed = seed
     const rng = random(seed)
@@ -47,6 +49,8 @@ export class Mountain implements Terrain {
     this.scale = (vertical - parkGrade * span) / (this.fall(bottom) - this.gradients[index] * span)
     this.gradients[index] = parkGrade / this.scale
     this.build(rng)
+    this.works = new Works(this)
+    this.takeoffs.push(...this.works.takeoffs)
   }
   private fall(z: number) {
     let h = z * this.gradients[0]
@@ -132,6 +136,10 @@ export class Mountain implements Terrain {
   height(x: number, z: number) {
     const r = this.row(z)
     let h = this.natural(x, z, r)
+    if (z > 5480 && z < 6070) {
+      const shore = smooth(.985, 1.26, lakeEdge(x, z))
+      h = shore * (h + smooth(5480, 5570, z) * smooth(6070, 5990, z) * (1.8 + .65 * Math.sin(.073 * x + .034 * z)))
+    }
     const patches = this.buckets.get(Math.floor(z / 64)) ?? empty
     for (const f of patches) {
       const w = coverage(f, x, z)
@@ -140,7 +148,7 @@ export class Mountain implements Terrain {
       const lift = f.side ? this.datum(z) - this.datum(f.z) : 0
       h = mix(h, f.profile(d) + lift, w)
     }
-    return h
+    return this.works?.earth(x, z, h) ?? h
   }
   kind(x: number, z: number, h: number, dx: number, dz: number): Surface {
     const patches = this.buckets.get(Math.floor(z / 64)) ?? empty
@@ -150,7 +158,10 @@ export class Mountain implements Terrain {
     const wind = .57 * Math.cos(.065 * x + .008 * z + this.phase[1]) + .32 * Math.sin(x * .021 - .045 * z + this.phase[4])
     const aspect = dx * .68 - .42 * dz + wind
     if (pitch > 1.75 && h > 80) return 'rock'
-    if (z > 5535 && z < 5970 && Math.abs(x) < 300 && h < 1.2) return 'lake'
+    if (z > 5480 && z < 6070 && lakeEdge(x, z) < 1.02) return 'lake'
+    if (Math.abs(z - roadZ) <= 4.1 && Math.abs(x) > 12.9 && Math.abs(x) < 248) return 'asphalt'
+    if (Math.abs(z - roadZ) < 17 && w < 8) return 'groom'
+    if (this.works?.packed(x, z)) return z > 4650 ? 'corn' : 'groom'
     if (z > 2560 && z < 4370 && (w < 23 + wind * 4 || Math.abs(x - 134) < 19 || (z > 3500 && Math.abs(x + 82) < 18))) return 'groom'
     if (h < 192 && z > 4160) {
       const line = h + 44 * wind - 18 * dx
@@ -171,7 +182,12 @@ export class Mountain implements Terrain {
     return aspect > .74 ? 'crust' : 'chop'
   }
   cleared(x: number, z: number) {
-    if (z < 1510 || z > 4690) return true
+    if (z < 1510 || z > 6590) return true
+    if (z > 4780) {
+      if (z > 5440 && lakeEdge(x, z) < 1.25) return true
+      if (Math.abs(x) < 136 && z < 5535) return true
+      if (Math.abs(z - roadZ) < 9) return true
+    }
     if (z > 3520 && z < 4350 && x > -108 && x < 123) return true
     const w = Math.abs(x - this.center(z))
     if (w < (z < 2520 ? 11.5 : 25) || (z > 2510 && Math.abs(x - 134) < 20)) return true

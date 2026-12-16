@@ -1,17 +1,24 @@
 import type { Surface } from './config.ts'
+import { deckHeight, deckNormal, type Works } from './works.ts'
 import { DEG, TAU, smooth, unit, v, type Vec } from './math.ts'
 
 export interface Terrain {
   seed: number
+  works?: Works
   height(x: number, z: number): number
   kind(x: number, z: number, h: number, dx: number, dz: number): Surface
 }
-export interface Ground { h: number, n: Vec, kind: Surface }
+export interface Ground { h: number, n: Vec, kind: Surface, platform: number }
+export function support(t: Terrain, x: number, z: number, y: number, current = -1): Ground {
+  const d = t.works?.surface(x, z, y, current)
+  if (!d) return sample(t, x, z)
+  return { h: deckHeight(d, x, z), n: deckNormal(d, x), kind: d.material, platform: d.id }
+}
 export function sample(t: Terrain, x: number, z: number, step = .085): Ground {
   const h = t.height(x, z)
   const dx = (t.height(x + step, z) - t.height(x - step, z)) / (2 * step)
   const dz = (t.height(x, z + step) - t.height(x, z - step)) / (2 * step)
-  return { h, n: unit(v(-dx, 1, -dz)), kind: t.kind(x, z, h, dx, dz) }
+  return { h, n: unit(v(-dx, 1, -dz)), kind: t.kind(x, z, h, dx, dz), platform: -1 }
 }
 export function slope(pitch: number, surface: Surface = 'groom'): Terrain {
   const m = Math.tan(pitch * DEG)

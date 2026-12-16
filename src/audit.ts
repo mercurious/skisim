@@ -2,11 +2,12 @@ import { DT } from './config.ts'
 import { DEG, dot, v } from './math.ts'
 import type { Takeoff } from './shaping.ts'
 import { sample, type Terrain } from './terrain.ts'
+import { floorAt } from './works.ts'
 
 export function audit(t: Terrain, lip: Takeoff, gravity = 9.81) {
   const { x, z, alongX, speed } = lip
-  const h = t.height(x, z)
-  const height = (d: number) => alongX ? t.height(x + d, z) : t.height(x, z + d)
+  const h = floorAt(t, x, z, lip.deck ?? -1)
+  const height = (d: number) => floorAt(t, x + (alongX ? d : 0), z + (alongX ? 0 : d), d <= 0 ? lip.deck ?? -1 : -1)
   // Incoming tangent, not a central difference across the unsupported lip.
   const angle = Math.atan((h - height(-.045)) / .045)
   const forward = speed * Math.cos(angle), up = speed * Math.sin(angle)

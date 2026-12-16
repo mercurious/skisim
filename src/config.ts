@@ -21,6 +21,7 @@ export const surfaces = {
   wood: snow(.025, .042, .065, 0, .61, .21, 0),
   metal: snow(.012, .018, .05, 0, .49, .13, 0),
   lake: snow(.011, .22, .05, 0, .58, .48, .68),
+  asphalt: snow(.31, .69, .076, 0, .42, .84, .34),
 }
 export type Surface = keyof typeof surfaces
 export const materials = Object.keys(surfaces) as Surface[]

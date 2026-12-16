@@ -87,6 +87,7 @@ export class Camera {
       const body = this.headFrame
       const eye = mad(mad(head, body.f, -.058), body.u, this.elevation * .45)
       eye.y = Math.max(world.height(eye.x, eye.z) + .21, eye.y)
+      world.works?.lens(eye, s.p)
       const gaze = rotate(body.f, body.r, (25 - 7 * this.lift - this.fov * .17) * DEG)
       const r = rotate(body.r, gaze, this.bank)
       fov = cfg.povFov + this.fov + extra
@@ -96,6 +97,7 @@ export class Camera {
     const distance = cfg.distance + .78 * this.lift - .16 * this.load
     const eye = mad(mad(center, forward, -distance), up, cfg.height + this.elevation)
     clearSight(world, center, eye)
+    world.works?.lens(eye, s.p)
     const gaze = unit(sub(center, eye))
     const aim = rotate(gaze, right, -(8.2 + this.lift * 1.5) * DEG)
     const r = unit(rotate(unit(cross(UP, aim)), aim, this.bank))

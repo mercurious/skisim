@@ -11,6 +11,7 @@ import { drawRider } from './rider.ts'
 import { Traces } from './traces.ts'
 import { Imprint, imprintSpan } from './imprint.ts'
 import { Forest, instanceLayout } from './forest.ts'
+import { Town } from './town.ts'
 import type { Snowfield } from '../snow.ts'
 import worldShader from './world.wgsl?raw'
 import postShader from './post.wgsl?raw'
@@ -34,6 +35,7 @@ export class Renderer {
   gpu: Gpu
   traces = new Traces()
   private landscape?: Landscape
+  private town?: Town
   private current?: Terrain
   private imprint: Imprint
   private forest: Forest
@@ -162,6 +164,8 @@ export class Renderer {
     if (world !== this.current) {
       this.landscape?.destroy()
       this.landscape = new Landscape(d, world)
+      this.town?.destroy()
+      this.town = new Town(d, world)
       this.current = world
     }
     const land = this.landscape!
@@ -197,13 +201,16 @@ export class Renderer {
         depthStencilAttachment: { view: this.atlas, depthLoadOp: 'clear', depthClearValue: 1, depthStoreOp: 'store' } })
       pass.setPipeline(this.shadow); pass.setBindGroup(0, this.frameGroup)
       land.draw(pass, view, w / h, true); this.rider.draw(pass)
+      this.town!.draw(pass, s.p.z, true)
       pass.setPipeline(this.branchShadow); this.forest.draw(pass, true); pass.end()
     }
     const main = encoder.beginRenderPass({ label: 'Scene', timestampWrites: c.view.shadows ? undefined : timer.stamp(true),
       colorAttachments: [{ view: this.image!.createView(), loadOp: 'clear', storeOp: 'store' }],
       depthStencilAttachment: { view: this.depth!.createView(), depthLoadOp: 'clear', depthClearValue: 0, depthStoreOp: 'discard' } })
     main.setPipeline(this.scene); main.setBindGroup(0, this.frameGroup); main.setBindGroup(1, this.material)
-    this.rider.draw(main); this.trail.draw(main); land.draw(main, view, w / h, false)
+    this.rider.draw(main); this.trail.draw(main)
+    this.town!.draw(main, s.p.z, false)
+    land.draw(main, view, w / h, false)
     main.setPipeline(this.foliage); this.forest.draw(main, false)
     main.setPipeline(this.sky); main.draw(3)
     main.setPipeline(this.plume); this.spray.draw(main)

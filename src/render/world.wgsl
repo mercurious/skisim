@@ -134,6 +134,23 @@ fn granite(p:vec3f, n:vec3f, lod:f32) -> vec4f {
   let snow = smoothstep(.565,.832,n.y+.45*(rock.a-.5)+.22*(detail.a-.5));
   return vec4f(albedo,snow);
 }
+fn iceCrack(p:vec2f) -> f32 {
+  let cell = floor(p);
+  let local = p-cell;
+  var first = 8.;
+  var second = 8.;
+  for (var x=-1; x<=1; x++) {
+    for (var z=-1; z<=1; z++) {
+      let id = vec2f(f32(x), f32(z));
+      let seed = field((cell+id)/512.,0.).rg;
+      let delta = local-id-seed;
+      let d = dot(delta,delta);
+      second = min(second,max(first,d));
+      first = min(first,d);
+    }
+  }
+  return 1.-smoothstep(.0018,.009,second-first);
+}
 @fragment fn scene(i: Fragment) -> @location(0) vec4f {
   let p = i.world;
   let delta = p-g.eye.xyz;
@@ -202,6 +219,20 @@ fn granite(p:vec3f, n:vec3f, lod:f32) -> vec4f {
       if (kind==12) { base = vec3f(.39,.415,.492); }
       albedo = base*(.52+.56*deposit+.27*ridges.r+.2*micro.g);
     }
+    if (kind==13) {
+      let fresnel = pow(1.-saturate(dot(n,-ray)),3.);
+      let sheets = field(p.xz*.027+sh*.022,lod-5.);
+      let glaze = vec3f(.284,.498,.61)+sheets.a*vec3f(.29,.284,.262);
+      albedo = mix(glaze,vec3f(.808,.89,.944),smoothstep(.53,.813,deposit))*(.913+.16*micro.a);
+      if (dist<63.) {
+        let crack = iceCrack(p.xz*.17+sh*.073);
+        albedo += crack*vec3f(.19,.259,.25)*(1.-smoothstep(26.,60.,dist));
+      }
+      spec += fresnel*vec3f(.112,.134,.164);
+    }
+    if (kind == 14) {
+      albedo = vec3f(.24,.24,.272)*(.58+.59*deposit+.34*micro.b);
+    }
     if (rock>.001 || (p.y>130. && n.y<.78)) {
       let stone = granite(p,n,lod);
       let shell = smoothstep(.12,.75,rock+(.754-n.y)*1.98+.46*sh);
@@ -226,6 +257,22 @@ fn granite(p:vec3f, n:vec3f, lod:f32) -> vec4f {
     let sparkleMask = smoothstep(.81,.974,crystal.b+.132*micro.r);
     let glint = sparkleMask*(.185+.78*pow(1.-abs(dot(ray,n)),2.))*(1.-smoothstep(11.,43.,dist));
     spec += sun*(vec3f(1.,.954,.844)*sparkle*mix(.078,.497,ice)+vec3f(g.opts.x*glint))*(1.-rock);
+  } else if (kind == -9) {
+    let axis = abs(n.x) > .68;
+    let u = select(p.x,p.z,axis);
+    let v = select(p.y, p.z, n.y>.8);
+    let plank = fract(v*4.78);
+    let fibers = field(vec2f(u*.028,v*.45),lod-2.);
+    let joint = smoothstep(.0,.079,plank)*(1.-smoothstep(.95,1.,plank));
+    albedo *= (.65+.43*fibers.a+.14*fibers.r)*(.84+.16*joint);
+  } else if (kind == -10) {
+    let dust = field(p.xz*.157+p.y*.03,lod-2.8);
+    n = normalize(n+vec3f(dust.r-.5,0.,dust.g-.5)*.134);
+    albedo *= .956+.079*dust.a;
+  } else if (kind == -11) {
+    spec += albedo*.67;
+  } else if (kind == -12) {
+    albedo *= .77+.43*field(p.xz*.52,lod-1.).r;
   } else if (kind == -3) {
     let reflectDir = reflect(ray,n);
     albedo = mix(vec3f(.714,.085,.034),vec3f(1.,.838,.183),smoothstep(-.39,.48,reflectDir.y));

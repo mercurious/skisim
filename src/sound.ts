@@ -10,6 +10,7 @@ const timbre: Record<Surface, [number, number, number, number, number]> = {
   grass: [450, 3400, .93, .38, .12], dirt: [850, 6900, 1.05, .48, .14],
   scree: [1200, 11000, 1.22, .63, .08], rock: [2000, 10300, 1.3, .72, .03],
   wood: [370, 4200, .7, .3, .06], metal: [2300, 11800, .97, .42, .04], lake: [2550, 12000, 1.11, .46, .03],
+  asphalt: [1540, 10400, 1.26, .56, .07],
 }
 export interface Cue {
   speed: number, surface: number, left: number, right: number, slip: number, chat: number, edge: number,

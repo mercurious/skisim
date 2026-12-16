@@ -28,7 +28,7 @@ export class Traces {
     if (s.tick % step || s.speed < .65 || s.mode !== 'snow' || s.pressure < .018) return
     const power = Math.abs(s.slip) * Math.min(1.5, s.load) + .53 * s.thump + s.chatter * .26
     const powder = s.snow === 'powder', wet = s.snow === 'slush' || s.snow === 'corn'
-    const dry = s.snow === 'rock' || s.snow === 'dirt' || s.snow === 'scree' || s.snow === 'grass'
+    const dry = s.snow === 'rock' || s.snow === 'dirt' || s.snow === 'scree' || s.snow === 'grass' || s.snow === 'asphalt'
     const plume = clamp(.25 * power + (powder ? .49 : 0) + .33 * s.thump)
     const right = unit(cross(s.normal, s.course))
     for (const side of [-1, 1]) {

@@ -4,6 +4,7 @@ import { descent } from '../src/descent.ts'
 import { along, dot, length, random, smooth } from '../src/math.ts'
 import { Mountain, bottom } from '../src/mountain.ts'
 import { footFrame } from '../src/pose.ts'
+import { floorAt } from '../src/works.ts'
 import { Simulation, energy, type State } from '../src/sim.ts'
 
 const finite = (s: State) => Number.isFinite(
@@ -69,7 +70,7 @@ export function soak(seconds = 1200, seed = 1949) {
         let gap = Infinity
         for (const edge of [-.5, .5]) {
           const p = along(foot, frame, edge * c.ski.waist, -.006, pivot)
-          gap = Math.min(gap, p.y + s.sink - m.height(p.x, p.z))
+          gap = Math.min(gap, p.y + s.sink - floorAt(m, p.x, p.z, s.platform))
         }
         contacts++
         if (Math.abs(gap) > maxGap) { maxGap = Math.abs(gap); highest = describe(s) }

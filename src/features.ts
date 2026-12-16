@@ -33,7 +33,8 @@ export function takeoffRange(seed: number, jump = table, snow: Surface = 'groom'
     height(x, z) {
       const flank = smooth(6, 17, Math.abs(x))
       const path = jumpHeight(z, jump)
-      return path + flank * (-.267 * z - 4.4 - path)
+      const d = clamp(z, -43, 76)
+      return path + flank * (-.267 * d - 4.4 - (d === z ? path : jumpHeight(d, jump)))
     },
     kind: x => Math.abs(x) > 13 ? 'powder' : snow,
   }

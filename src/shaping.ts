@@ -3,10 +3,10 @@ import { DEG, clamp, mix, smooth, TAU } from './math.ts'
 import type { Surface } from './config.ts'
 import type { Terrain } from './terrain.ts'
 
-export type FeatureKind = 'cornice' | 'cliff' | 'wind lip' | 'pillow' | 'cat track' | 'roller' | 'table' | 'quarter'
+export type FeatureKind = 'cornice' | 'cliff' | 'wind lip' | 'pillow' | 'cat track' | 'roller' | 'table' | 'quarter' | 'roof' | 'rail' | 'box'
 export interface Takeoff {
   id: string, type: FeatureKind, x: number, z: number, alongX: boolean, speed: number,
-  pitch: number, width: number, drop: number, landing: number, surface: Surface,
+  pitch: number, width: number, drop: number, landing: number, surface: Surface, deck?: number
 }
 export interface Patch {
   takeoffs: Takeoff[]

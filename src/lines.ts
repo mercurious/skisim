@@ -6,6 +6,7 @@ import { Mountain } from './mountain.ts'
 import { descent, parkLine, dropAt } from './descent.ts'
 import { cliffRange, takeoffRange } from './features.ts'
 import { airInput, throws, under } from './sets.ts'
+import { boxX, railX, roadZ, roofX, stairsX } from './works.ts'
 import type { Drop, State } from './sim.ts'
 import { range, slope, wave, type Terrain } from './terrain.ts'
 
@@ -16,6 +17,15 @@ export interface LineSpec {
   steer: (s: State, c: Settings, out: Intent) => Intent
 }
 export function line(name: string, seed = 1949): LineSpec {
+  const spots: Record<string, Drop> = {
+    rail: { x: railX, z: 3700, speed: 13.5 }, box: { x: boxX, z: 3745, speed: 13.9 },
+    lodge: { x: roofX, z: 5073, speed: 16 }, steps: { x: stairsX, z: 5140, speed: 13 },
+    tunnel: { x: 0, z: roadZ - 36, speed: 14.6 }, road: { x: -30, z: roadZ, speed: 18.6, yaw: Math.PI / 2 },
+    shoreline: { x: 26, z: 5366, speed: 15.5 },
+  }
+  if (Object.hasOwn(spots, name)) {
+    return { label: name, terrain: new Mountain(seed), drop: spots[name], steer: (_, __, out) => out }
+  }
   const mountainLines: Record<string, number> = { mountain: 0, ridge: 0, face: 184, bowl: 731, gully: 1030, pillows: 1380,
     glades: 1846, piste: 2665, park: 3695, corn: 4316, village: 5050, lake: 5520 }
   if (Object.hasOwn(mountainLines, name)) {

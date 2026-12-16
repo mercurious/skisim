@@ -1,7 +1,7 @@
 import { Mountain, bottom, limit, zones } from './mountain.ts'
 import { clamp } from './math.ts'
 import { descent, dropAt, parkLine } from './descent.ts'
-import type { LineSpec } from './lines.ts'
+import { line, type LineSpec } from './lines.ts'
 import type { State } from './sim.ts'
 
 const width = 384, height = 626, south = bottom + 105
@@ -22,8 +22,15 @@ export class TrailMap {
     this.canvas.width = width; this.canvas.height = height
     this.input.value = String(seed)
     for (const zone of zones) this.menu.add(new Option(zone.name, String(zone.z)))
+    const spots = document.createElement('optgroup')
+    spots.label = 'Features'
+    for (const [key, label] of Object.entries({ rail: 'Twin rail', box: 'Slide box', lodge: 'Lodge roof', steps: 'Wooden stairs', tunnel: 'Underpass', road: 'Bridge road', shoreline: 'Boathouse' })) {
+      spots.append(new Option(label, key))
+    }
+    this.menu.append(spots)
     document.querySelector<HTMLButtonElement>('#toZone')!.onclick = () => {
       const m = this.world, z = Number(this.menu.value)
+      if (!Number.isFinite(z)) { this.start(line(this.menu.value, m.seed)); return }
       const x = z === 1390 ? -72 : z === 1140 ? -121 : m.center(z)
       this.start(z === 3650 ? parkLine(m) : descent(m, dropAt(m, x, z)))
     }
@@ -83,7 +90,8 @@ export class TrailMap {
           let rgb = [207, 230, 242]
           if (z > 1510 && z < 4400 && !m.cleared(x, z)) rgb = [94, 155, 156]
           if (h < 150) rgb = [174, 184, 137]
-          if (z > 5535 && h < 1.2) rgb = [105, 171, 214]
+          if (z > 5480 && h < .1) rgb = [105, 171, 214]
+          if (z > 5000 && m.works.surface(x, z, Infinity, -1)) rgb = [216, 149, 85]
           const k = (j * width + i) * 4
           field.data[k] = rgb[0] * light; field.data[k + 1] = rgb[1] * light; field.data[k + 2] = rgb[2] * light; field.data[k + 3] = 255
           row[i] = h; prev = h

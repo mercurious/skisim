@@ -2,6 +2,7 @@ import { DT, type Settings } from './config.ts';
 import { add, along, basis, blend, clamp, cross, dot, length, mad, mix, mul, smooth, sub, turn, unit, v, type Basis, type Vec } from './math.ts';
 import { base, skiFrame, type State } from './sim.ts';
 import { sample, type Terrain } from './terrain.ts';
+import { deckNormal, floorAt } from './works.ts'
 
 export interface Leg {
   side: number, foot: Vec, frame: Basis, ankle: Vec, knee: Vec, hip: Vec, shoulder: Vec, elbow: Vec, hand: Vec, pole: Vec, load: number
@@ -36,8 +37,8 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
     free.y -= c.body.height - .15 * fold
     return { foot: blend(free, p, ease), frame: turn(frame, frame.r, .19 * fold * ease) }
   }
-  const ground = sample(t, foot.x, foot.z)
-  const flat = basis(ground.n, frame.f)
+  const n = s.platform < 0 ? sample(t, foot.x, foot.z).n : deckNormal(t.works!.decks[s.platform], foot.x)
+  const flat = basis(n, frame.f)
   const tip = s.wheelie * .27 * (s.switch ? -1 : 1)
   const ski = skiFrame(turn(flat, flat.r, tip), edge)
   const pivot = k.length * .38 * Math.sign(tip) * smooth(.002, .09, Math.abs(tip))
@@ -45,8 +46,8 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
   // support constraint even when that is not the nominal downhill edge.
   const left = along(v(), ski, -.5 * k.waist, -.006, pivot)
   const right = along(v(), ski, .5 * k.waist, -.006, pivot)
-  foot.y = Math.max(t.height(foot.x + left.x, foot.z + left.z) - left.y,
-    t.height(foot.x + right.x, foot.z + right.z) - right.y) - s.sink + .002
+  foot.y = Math.max(floorAt(t, foot.x + left.x, foot.z + left.z, s.platform) - left.y,
+    floorAt(t, foot.x + right.x, foot.z + right.z, s.platform) - right.y) - s.sink + .002
   return { foot, frame: ski }
 }
 export function pose(s: State, c: Settings, t: Terrain): Pose {
@@ -117,7 +118,7 @@ export function skiPoint(leg: Leg, s: State, c: Settings, t: Terrain, u: number)
   if (s.mode === 'snow' && Math.abs(s.wheelie) < .01 && u !== 0) {
     const half = .5 * (k.waist + .032 * u * u)
     const offset = along(v(), leg.frame, Math.sign(s.edge) * (s.switch ? -half : half), -.006, 0)
-    const floor = t.height(p.x + offset.x, p.z + offset.z) - s.sink - offset.y + .002
+    const floor = floorAt(t, p.x + offset.x, p.z + offset.z, s.platform) - s.sink - offset.y + .002
     p.y = mix(p.y, floor + rocker, .95)
   }
   return p

@@ -1,7 +1,7 @@
 import { DT, defaults, type Settings, type Surface } from './config.ts'
 import type { Intent } from './control.ts'
 import { DEG, PI, TAU, add, approach, basis, clamp, cross, direction, dot, length, mad, mix, mul, plane, rotate, smooth, unit, v, wrap, type Basis, type Vec } from './math.ts'
-import { sample, type Terrain } from './terrain.ts'
+import { support, type Terrain } from './terrain.ts'
 import { trunk } from './props.ts'
 import { Snowfield } from './snow.ts'
 import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from './flight.ts'
@@ -9,7 +9,7 @@ import { atRest, freeFall, land, lift, spot, torque, tumble, type Flight } from 
 export type Drop = { x: number, z: number, speed?: number, yaw?: number, switch?: boolean, above?: number, velocity?: Vec }
 export type Mode = 'snow' | 'air' | 'crash'
 export interface State extends Flight {
-  tick: number, mode: Mode, p: Vec, vel: Vec, normal: Vec, ground: number, frame: Basis, course: Vec, switch: boolean
+  tick: number, mode: Mode, p: Vec, vel: Vec, normal: Vec, ground: number, platform: number, frame: Basis, course: Vec, switch: boolean
   snow: Surface, sink: number, speed: number, edge: number, fore: number, twist: number, pitch: number, flex: number, flexRate: number
   attack: number, slip: number, yield: number, chatter: number, lean: number, crossover: number, pressure: number
   load: number, leftLoad: number, rightLoad: number, leftEdge: number, rightEdge: number
@@ -19,7 +19,7 @@ export interface State extends Flight {
 }
 function initial(world: Terrain, c: Settings, drop: Drop): State {
   const { x, z, speed = 0, yaw = 0, above = 0 } = drop
-  const { n, h, kind } = sample(world, x, z)
+  const { n, h, kind, platform } = support(world, x, z, Infinity)
   const travel = basis(n, direction(yaw))
   const frame = basis(n, mul(travel.f, drop.switch ? -1 : 1))
   const vel = drop.velocity ?? mul(travel.f, speed)
@@ -27,7 +27,7 @@ function initial(world: Terrain, c: Settings, drop: Drop): State {
   return {
     ...atRest(frame, c),
     tick: 0, mode: above > 0 ? 'air' : 'snow',
-    p: v(x, h + c.body.height + above, z), vel, normal: n, ground: h,
+    p: v(x, h + c.body.height + above, z), vel, normal: n, ground: h, platform,
     frame, course: travel.f, switch: !!drop.switch,
     snow: kind, sink: 0, speed: length(vel), edge: 0, fore: 0, twist: 0, pitch: 0, flex: 0, flexRate: 0,
     attack: 0, slip: 0, yield: 0, chatter: 0, lean: 0, crossover: 0, pressure,
@@ -78,7 +78,10 @@ export class Simulation {
     else if (s.mode === 'crash') tumble(s, c, this.world)
     else this.ride()
 
-    const hit = sample(this.world, s.p.x, s.p.z)
+    const before = s.platform
+    const footY = s.p.y - (s.mode === 'air' ? b.height - .16 * s.flex : Math.min(.83, s.height))
+    const hit = support(this.world, s.p.x, s.p.z, footY, before)
+    s.platform = hit.platform
     s.speed = length(s.vel)
     s.normal = hit.n
     s.ground = hit.h
@@ -88,7 +91,7 @@ export class Simulation {
     // the boot. Old trenches alter support without recursively cutting deeper.
     const prior = this.snow.depth(s.p.x + s.course.x, s.p.z + s.course.z)
     const crater = clamp(s.thump, 0, 2) * Math.min(.145, c[hit.kind].sink * .63)
-    s.sink = approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : .15)
+    s.sink = hit.platform >= 0 ? 0 : approach(s.sink, Math.max(depth + crater, prior), DT, crater > .001 ? .068 : .15)
     s.height = s.p.y - hit.h + s.sink
     s.normalSpeed = dot(s.vel, hit.n)
     if (s.mode === 'snow') {
@@ -96,17 +99,19 @@ export class Simulation {
       s.course = f
       const angle = s.attack + s.butter + (s.switch ? PI : 0)
       s.frame = s.pressure < .025 && s.normalSpeed > .1 ? s.contact : basis(hit.n, rotate(f, hit.n, angle))
-      if (s.height > b.height + b.extension && s.normalSpeed > 0) lift(s)
+      if (s.height > b.height + b.extension && (s.normalSpeed > 0 || before !== s.platform)) lift(s)
     } else if (s.mode === 'air') {
       spot(s, c)
       if (s.height <= b.height - .16 * s.flex && s.normalSpeed < 0) land(s, c, hit)
     }
-    const collision = trunk(this.world, s)
+    const wall = this.world.works?.wall(s.p, s.platform)
+    if (wall) s.p = mad(s.p, wall.n, wall.depth + .003)
+    const collision = wall ? { n: wall.n, closing: Math.max(0, -dot(wall.n, s.vel)) } : trunk(this.world, s)
     if (collision) {
       const { n, closing } = collision
       s.vel = mad(s.vel, n, closing * 1.14)
       s.speed = length(s.vel)
-      if (closing > c.flight.collisionSpeed) {
+      if (closing > c.flight.collisionSpeed && s.mode !== 'crash') {
         s.thump = closing * .18
         s.impactTick = s.tick
         s.efh = closing * closing / (2 * b.gravity)

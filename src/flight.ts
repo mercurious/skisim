@@ -2,7 +2,7 @@ import { DT, type Settings } from './config.ts'
 import type { Intent } from './control.ts'
 import { DEG, UP, add, approach, basis, blend, clamp, cross, decay, dot, length, local, mad, mix, mul, plane, smooth, sub, turn, unit, v, type Basis, type Vec } from './math.ts'
 import type { State } from './sim.ts'
-import { sample, type Ground, type Terrain } from './terrain.ts'
+import { sample, support, type Ground, type Terrain } from './terrain.ts'
 
 export interface Detached {
   p: Vec, vel: Vec, frame: Basis, spin: number
@@ -193,7 +193,7 @@ export function tumble(s: State, c: Settings, world: Terrain) {
   }
   s.vel = vel
   s.p = mad(s.p, vel, DT)
-  const bed = world.height(s.p.x, s.p.z) - s.sink
+  const bed = support(world, s.p.x, s.p.z, s.p.y - .38, s.platform).h - s.sink
   s.p.y = Math.max(s.p.y, bed + floor)
   s.course = unit(plane(s.vel, s.normal), s.course)
   s.load = s.leftLoad = s.rightLoad = s.pressure = 0
