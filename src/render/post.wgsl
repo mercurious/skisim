@@ -17,7 +17,7 @@ fn at(uv: vec2f) -> vec3f { return textureSampleLevel(image,filterImage,uv,0.).r
   var color = at(p);
   if (blur > .013) { color = .4*color + .23*at(p-drift) + .21*at(p+drift) + .16*at(p-1.93*drift); }
   let vignette = 1.-.185*scale*scale;
-  let grade = ((color-.41)*1.072+.413)*vignette;
+  let grade = ((color-.41)*1.051+.414)*vignette;
   let grain = fract(52.982*fract(dot(i.clip.xy,vec2f(.0671,.00584))))-.5;
   return vec4f(grade + grain/255., 1.);
 }

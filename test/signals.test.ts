@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaults, HZ, materials, type Surface } from '../src/config.ts'
+import { defaults, HZ, type Surface } from '../src/config.ts'
 import { analog, neutral, shape } from '../src/control.ts'
 import { vibration } from '../src/input.ts'
 import { Simulation } from '../src/sim.ts'
@@ -11,7 +11,7 @@ const sim = new Simulation(slope(0), { x: 0, z: 0, speed: 17 })
 const reference = cue(sim.s, sim.config)
 function steady(name: Surface, load: number, speed: number) {
   const dsp = new Synth(), sum = levels()
-  const c = { ...reference, surface: materials.indexOf(name), left: load, right: load, speed, wind: 0 }
+  const c = { ...cue({ ...sim.s, snow: name }, sim.config), left: load, right: load, speed, wind: 0 }
   const l = new Float32Array(24000), r = new Float32Array(24000)
   dsp.render(c, l, r, 0, 24000, sum)
   let diff = 0, power = 0

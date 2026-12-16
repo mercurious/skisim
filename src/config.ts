@@ -1,27 +1,32 @@
 // Each tuple is [initial, minimum, maximum, step]. Used both headless and by the live editor.
 type Ranges = Record<string, readonly [number, number, number, number]>
-function snow(glide: number, grip: number, response: number, sink: number, cushion: number, rough: number, cut: number) {
+// Filter edges (Hz), gain, chatter strength, softened rush, resonant Hz and resonance gain.
+type Timbre = [number, number, number, number, number, number, number]
+function snow(glide: number, grip: number, response: number, sink: number, cushion: number, rough: number, cut: number,
+  [low, high, gain, chatter, rush, frequency, ring]: Timbre) {
   return {
     glide: [glide, 0, 1.5, .001], grip: [grip, 0, 4, .01], response: [response, .01, 1, .005],
     sink: [sink, 0, .75, .001], cushion: [cushion, .2, 4, .01], rough: [rough, 0, 1, .01], cut: [cut, 0, 1.2, .01],
+    low: [low, 55, 6000, 5], high: [high, 500, 17000, 10], gain: [gain, 0, 2, .01],
+    chatter: [chatter, 0, 1, .01], rush: [rush, 0, 1.5, .01], frequency: [frequency, 80, 3600, 1], ring: [ring, 0, 1.5, .01],
   } satisfies Ranges
 }
 export const surfaces = {
-  groom: snow(.034, 2.2, .065, .008, 1, .02, 1),
-  ice: snow(.015, .39, .055, .001, .72, .88, .89),
-  powder: snow(.068, 1.52, .285, .48, 2.7, .04, .76),
-  crust: snow(.074, 1.29, .099, .046, .97, .73, .9),
-  chop: snow(.088, 1.40, .13, .118, 1.25, .64, .89),
-  corn: snow(.089, 1.65, .105, .07, 1.22, .27, .94),
-  slush: snow(.146, 1.1, .155, .16, 1.42, .22, .88),
-  grass: snow(.26, 1.13, .145, .029, .79, .56, .61),
-  dirt: snow(.39, .98, .125, .011, .65, .83, .52),
-  scree: snow(.53, .79, .13, .02, .67, .96, .47),
-  rock: snow(.78, .28, .06, 0, .43, 1, .27),
-  wood: snow(.025, .042, .065, 0, .61, .21, 0),
-  metal: snow(.012, .018, .05, 0, .49, .13, 0),
-  lake: snow(.011, .22, .05, 0, .58, .48, .68),
-  asphalt: snow(.31, .69, .076, 0, .42, .84, .34),
+  groom: snow(.034, 2.2, .065, .008, 1, .02, 1, [1450, 7900, .73, .04, .08, 582, .23]),
+  ice: snow(.015, .39, .055, .001, .72, .88, .89, [3100, 12800, 1.21, .46, .02, 2280, .26]),
+  powder: snow(.068, 1.52, .285, .48, 2.7, .04, .76, [125, 1480, .49, .01, .76, 175, .33]),
+  crust: snow(.074, 1.29, .099, .046, .97, .73, .9, [910, 9700, 1.12, .35, .18, 960, .36]),
+  chop: snow(.088, 1.40, .13, .118, 1.25, .64, .89, [570, 6500, .88, .24, .31, 371, .54]),
+  corn: snow(.089, 1.65, .105, .07, 1.22, .27, .94, [650, 4400, .78, .11, .4, 557, .34]),
+  slush: snow(.146, 1.1, .155, .16, 1.42, .22, .88, [280, 3500, .72, .14, .53, 243, .45]),
+  grass: snow(.26, 1.13, .145, .029, .79, .56, .61, [450, 3400, .93, .38, .12, 420, .26]),
+  dirt: snow(.39, .98, .125, .011, .65, .83, .52, [850, 6900, 1.05, .48, .14, 588, .41]),
+  scree: snow(.53, .79, .13, .02, .67, .96, .47, [1200, 11000, 1.22, .63, .08, 783, .49]),
+  rock: snow(.78, .28, .06, 0, .43, 1, .27, [2000, 10300, 1.27, .72, .03, 632, .59]),
+  wood: snow(.025, .042, .065, 0, .61, .21, 0, [370, 4200, .68, .31, .09, 284, 1.33]),
+  metal: snow(.012, .018, .05, 0, .49, .13, 0, [2300, 11800, .88, .28, .01, 1571, .73]),
+  lake: snow(.011, .22, .05, 0, .58, .48, .68, [2550, 12000, 1.11, .46, .03, 1760, .25]),
+  asphalt: snow(.31, .69, .076, 0, .42, .84, .34, [1540, 10400, 1.26, .56, .07, 960, .34]),
 }
 export type Surface = keyof typeof surfaces
 export const materials = Object.keys(surfaces) as Surface[]

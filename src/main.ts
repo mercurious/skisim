@@ -12,6 +12,7 @@ import { Renderer } from './render/renderer.ts'
 import { Clock, Session } from './session.ts'
 import { cue } from './sound.ts'
 import { UI, byId } from './ui.ts'
+import { pack, unpack } from './recording.ts'
 
 const canvas = byId<HTMLCanvasElement>('slope')
 const notice = byId('notice')
@@ -56,8 +57,48 @@ async function main() {
     Object.assign(automatic, neutral()); input.clear()
     dirty = true; waiting = !manual; paused = rewinding = false
   }
+  const file = byId<HTMLInputElement>('openReplay')
+  const reply = byId('fileStatus')
+  async function load(blob: Blob, lens: Lens = camera.lens) {
+    const saved = await unpack(blob)
+    name = saved.course; seed = saved.run.seed
+    route = { ...line(name, seed), drop: saved.run.drop }
+    reset()
+    run.run = saved.run
+    run.replay()
+    pilot = waiting = paused = false
+    camera.lens = lens
+    camera.step(run.state, c, route.terrain)
+    ui.toggle(''); ui.start(false, false)
+    then = 0; dirty = true
+  }
+  async function download() {
+    if (!run.run.tape.length) {
+      reply.textContent = 'Drop in first. The recording starts on your first input.'
+      return
+    }
+    const url = URL.createObjectURL(await pack(name, run.run))
+    const link = document.createElement('a')
+    link.download = `fall-line-${seed}-${run.state.tick}.ski`; link.href = url
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    reply.textContent = 'Recording saved. Open the .ski file here to replay.'
+  }
+  file.onchange = async () => {
+    const selection = file.files?.[0]
+    if (!selection) return
+    unlock()
+    try { await load(selection); reply.textContent = '' }
+    catch {
+      if (ui.panel !== 'help') ui.toggle('help')
+      ui.start(waiting, paused)
+      reply.textContent = 'Cannot open this recording. Choose a .ski file from this version of Fall Line.'
+    } finally { file.value = '' }
+  }
   function action(key: string) {
     if (key === 'active' && (!waiting || ui.panel)) return
+    if (key === 'save') { void download(); return }
+    if (key === 'open') { file.click(); return }
     if (key === 'go' || key === 'active') {
       if (ui.panel && ui.panel !== 'settings') return
       unlock(); waiting = paused = false
@@ -149,6 +190,7 @@ async function main() {
   if (manual) {
     const samples: number[] = []
     const instrument = {
+      load,
       info: { vendor: gpu.info.vendor, architecture: gpu.info.architecture, timer: gpu.timer.supported, hz: HZ },
       reset(course: string, lens: Lens, newSeed = 1949) {
         seed = newSeed
@@ -161,11 +203,16 @@ async function main() {
         render(width, height)
       },
       readback: (type?: string, quality?: number) => renderer.readback(type, quality),
+      frame: (timestamp: number) => renderer.videoFrame(timestamp),
       sample() {
         const s = run.state, { near, side } = nearby(route.terrain, s)
         return { s, view: renderer.lastView, cue: cue(s, c, near, side, renderer.lastView) }
       },
-      record() { samples.length = 0; gpu.timer.onSample = ms => samples.push(ms) },
+      record() {
+        samples.length = 0
+        const start = renderer.frames
+        gpu.timer.onSample = (ms, frame) => { samples[frame - start] = ms }
+      },
       samples, flush: () => gpu.timer.flush(), config: c,
     }
     Object.assign(window, { instrument })

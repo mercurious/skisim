@@ -49,7 +49,9 @@ function terrainPatch(mesh: Mesh, world: Terrain, x: number, z: number, level: n
 export class Landscape {
   private world: Terrain
   private gpu: GPUDevice
-  private tiles = new Map<string, Tile>()
+  private tiles = new Map<number, Tile>()
+  private pending = new Map<number, { x: number, z: number, level: number }>()
+  private free: Batch[] = []
   private mesh = new Mesh(8192)
   private generation = 0
   private distance = new Batch()
@@ -61,40 +63,67 @@ export class Landscape {
     const large = t instanceof Mountain
     this.distance.upload(device, peaks(t.seed, large ? bottom * .5 : 900, large ? 450 : t.height(0, 0) - 1570, large ? 8900 : 5500))
   }
-  private visit(x: number, z: number, level: number, cx: number, cz: number) {
+  private visit(x: number, z: number, level: number, cx: number, cz: number, forecast: boolean) {
     const size = tileSide * 2 ** level
     const d = Math.max(Math.abs(x + .5 * size - cx), Math.abs(z + .5 * size - cz)) - size * .5
     if (level > -2 && d < size * 1.26) {
       const half = size / 2
-      for (let i = 0; i < 4; i++) this.visit(x + (i & 1) * half, z + (i >> 1) * half, level - 1, cx, cz)
+      for (let i = 0; i < 4; i++) this.visit(x + (i & 1) * half, z + (i >> 1) * half, level - 1, cx, cz, forecast)
       return
     }
-    const key = `${x}/${z}/${level}`
+    const key = (z * 65536 + x) * 16 + level
     const old = this.tiles.get(key)
-    if (old) { old.used = this.generation; return }
+    if (old) {
+      if (!forecast) old.used = this.generation
+      else old.used = Math.max(old.used, this.generation - 1)
+    } else if (forecast) {
+      if (!this.pending.has(key)) this.pending.set(key, { x, z, level })
+    } else this.make(key, x, z, level, this.generation)
+  }
+  private make(key: number, x: number, z: number, level: number, used: number) {
     this.mesh.clear()
     const bounds = terrainPatch(this.mesh, this.world, x, z, level)
-    const batch = new Batch()
+    const batch = this.free.pop() ?? new Batch()
     batch.upload(this.gpu, this.mesh)
-    this.tiles.set(key, { ...bounds, batch, used: this.generation })
+    this.tiles.set(key, { ...bounds, batch, used })
   }
-  center(p: Vec) {
-    const cx = Math.round(p.x / 2) * 2, cz = Math.round(p.z / 2) * 2
-    if (cx === this.oldX && cz === this.oldZ) return
-    this.oldX = cx; this.oldZ = cz
-    this.generation++
+  private cover(cx: number, cz: number, forecast: boolean) {
     const span = tileSide * 2 ** maxLevel
     const ox = Math.floor(cx / span), oz = Math.floor(cz / span)
     for (let i = ox - 1; i <= ox + 1; i++) for (let j = oz - 1; j <= oz + 1; j++) {
-      this.visit(i * span, j * span, maxLevel, cx, cz)
+      this.visit(i * span, j * span, maxLevel, cx, cz, forecast)
     }
-    for (const [key, tile] of this.tiles) if (tile.used < this.generation) {
-      tile.batch.destroy(); this.tiles.delete(key)
+  }
+  center(p: Vec, vel: Vec) {
+    const cx = Math.round(p.x / 2) * 2, cz = Math.round(p.z / 2) * 2
+    if (cx === this.oldX && cz === this.oldZ && !this.pending.size) return
+    const start = performance.now()
+    if (cx !== this.oldX || cz !== this.oldZ) {
+      this.oldX = cx; this.oldZ = cz
+      this.generation++
+      this.pending.clear()
+      this.cover(cx, cz, false)
+      // Build the next rings in small batches between cell crossings. Draw
+      // exactly the current cover; prefetch timing cannot alter a replay.
+      const speed = Math.hypot(vel.x, vel.z)
+      if (speed > 1) for (let i = 1; i <= 4; i++) {
+        this.cover(cx + 2 * Math.round(vel.x * i / speed), cz + 2 * Math.round(vel.z * i / speed), true)
+      }
+      for (const [key, tile] of this.tiles) if (tile.used < this.generation - 2) {
+        this.free.push(tile.batch)
+        this.tiles.delete(key)
+      }
+    }
+    for (const [key, q] of this.pending) {
+      if (performance.now() - start > 1.35) break
+      this.make(key, q.x, q.z, q.level, this.generation - 1)
+      this.pending.delete(key)
     }
   }
   draw(pass: GPURenderPassEncoder, view: View, aspect: number, shadow: boolean) {
     const tan = Math.tan(view.fov * Math.PI / 360)
     for (const tile of this.tiles.values()) {
+      if (tile.used !== this.generation) continue
       const d = sub(tile.center, view.eye), r = tile.radius
       if (shadow) {
         if (Math.max(Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)) > 106 + r) continue
@@ -108,6 +137,7 @@ export class Landscape {
   }
   destroy() {
     for (const t of this.tiles.values()) t.batch.destroy()
+    for (const batch of this.free) batch.destroy()
     this.distance.destroy()
   }
 }

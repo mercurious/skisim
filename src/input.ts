@@ -6,7 +6,7 @@ import type { State } from './sim.ts'
 export const actions: Record<string, string> = {
   KeyC: 'camera', KeyR: 'drop', KeyP: 'pause', KeyT: 'debug', KeyH: 'help', Slash: 'help',
   Escape: 'close', KeyM: 'map', KeyL: 'replay', KeyB: 'pilot', KeyV: 'cinema', KeyF: 'fullscreen',
-  KeyO: 'pointer', Enter: 'go', KeyG: 'settings',
+  KeyO: 'pointer', Enter: 'go', KeyG: 'settings', KeyK: 'save', KeyJ: 'open',
 }
 const riding: Record<string, true> = {
   KeyW: true, KeyA: true, KeyS: true, KeyD: true, ArrowLeft: true, ArrowRight: true, ArrowUp: true,

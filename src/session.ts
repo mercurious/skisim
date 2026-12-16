@@ -18,8 +18,12 @@ export class Clock {
 
 // Store the controls actually consumed, not key events or render-time samples.
 export class Tape {
-  data = new Float64Array(axes.length * HZ * 30)
-  length = 0
+  data: Float64Array<ArrayBuffer>
+  length: number
+  constructor(data?: Float64Array<ArrayBuffer>) {
+    this.data = data ?? new Float64Array(axes.length * HZ * 30)
+    this.length = data ? data.length / axes.length : 0
+  }
   write(u: Intent) {
     let i = this.length * axes.length
     if (i >= this.data.length) {
@@ -55,7 +59,10 @@ export class Session {
   }
   get state() { return this.sim.s }
   edit() {
-    if (!this.replaying) this.run.edits.push({ at: this.state.tick, values: structuredClone(this.sim.config) })
+    if (this.replaying) return
+    const edits = this.run.edits, at = this.state.tick
+    while (edits.length && edits.at(-1)!.at >= at) edits.pop()
+    edits.push({ at, values: structuredClone(this.sim.config) })
   }
   private restore(at: number) {
     const edits = this.run.edits

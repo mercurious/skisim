@@ -30,6 +30,9 @@ h2 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 #close { padding: .7rem; margin-right: -.7rem; }
 p { color: var(--light); margin: .22rem 0 .84rem; text-wrap: pretty; }
 #help p:last-child { margin-bottom: 0; }
+.files { display: flex; border-block: 1px solid var(--rule); }
+.files button { flex: 1; font-size: .9rem; padding: .6rem .2rem; }
+#fileStatus:not(:empty) { display: block; margin-top: .8rem; font-size: .86rem; color: var(--sun); }
 dl { margin: 0; display: grid; grid-template-columns: auto 1fr; font-size: .91rem; }
 dt, dd { padding: .46rem 0; border-bottom: 1px solid #9db4cb3b; }
 dt { color: var(--light); }

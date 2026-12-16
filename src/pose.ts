@@ -28,14 +28,25 @@ export function footFrame(s: State, c: Settings, t: Terrain, side: number, frame
   const edge = (side < 0 ? s.leftEdge : s.rightEdge) * (s.switch ? -1 : 1)
   const stance = k.stance * (1 + .17 * Math.abs(s.lean))
   const foot = along(base(s), frame, side * .5 * stance, 0, side * s.lean * .077)
-  if (air || s.mode === 'crash') {
+  // As reaction disappears the feet leave along the last supported plane.
+  // Sampling the falling back of the lip here would pull the bindings through it.
+  const floating = s.pressure < .025 && s.height > c.body.height && s.normalSpeed > .1
+  if (air || floating || s.mode === 'crash') {
     const grab = Math.max(s.grabL, s.grabR)
     const fold = Math.max(s.flex, grab, s.mode === 'crash' ? .72 : 0)
     const p = along(s.p, frame, side * stance * (.47 - .17 * fold), -.99 + .52 * fold + .084 * grab, .26 * fold)
-    const ease = air ? airborne(s, c) : 1
+    const ease = air ? airborne(s, c) : s.mode === 'crash' ? 1 : 0
     const free = along(s.p, frame, side * stance * .5, 0, 0)
     free.y -= c.body.height - .15 * fold
-    return { foot: blend(free, p, ease), frame: turn(frame, frame.r, .19 * fold * ease) }
+    const center = blend(free, p, ease)
+    const ski = turn(frame, frame.r, .19 * fold * ease)
+    if (floating || (air && s.air < .14)) {
+      for (const end of [-.72, .72]) {
+        const tip = mad(center, ski.f, end * .5 * k.length)
+        center.y += Math.max(0, floorAt(t, tip.x, tip.z, s.platform) - s.sink + .006 - tip.y)
+      }
+    }
+    return { foot: center, frame: ski }
   }
   const n = s.platform < 0 ? sample(t, foot.x, foot.z).n : deckNormal(t.works!.decks[s.platform], foot.x)
   const flat = basis(n, frame.f)
@@ -115,7 +126,7 @@ export function skiPoint(leg: Leg, s: State, c: Settings, t: Terrain, u: number)
   const rocker = Math.max(0, (Math.abs(u) - .71) / .29) ** 2 * (u > 0 ? .113 : .075)
   const bend = s.bend * clamp(leg.load) * u * u
   const p = along(leg.foot, leg.frame, curve, rocker + bend, offset)
-  if (s.mode === 'snow' && Math.abs(s.wheelie) < .01 && u !== 0) {
+  if (s.mode === 'snow' && s.pressure >= .025 && Math.abs(s.wheelie) < .01 && u !== 0) {
     const half = .5 * (k.waist + .032 * u * u)
     const offset = along(v(), leg.frame, Math.sign(s.edge) * (s.switch ? -half : half), -.006, 0)
     const floor = floorAt(t, p.x + offset.x, p.z + offset.z, s.platform) - s.sink - offset.y + .002

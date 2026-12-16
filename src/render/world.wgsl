@@ -306,7 +306,8 @@ fn iceCrack(p:vec2f) -> f32 {
   var color = albedo*diffuse*occ+spec*(1.-.75*g.weather.x);
   if (kind == -6) { color = albedo*mix(vec3f(.544,.678,.812),vec3f(.882,.906,.941),sun); }
   let hi = max(color.r,max(color.g,color.b));
-  color /= 1.+max(0.,hi-.934)*.72;
+  // Reserve headroom for the solar lobe without bleaching the fall line.
+  color /= 1.+max(0.,hi-.818)*.653;
   return vec4f(haze(color,ray,dist),1.);
 }
 fn randomParticle(i:u32) -> vec3f {

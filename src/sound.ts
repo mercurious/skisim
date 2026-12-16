@@ -1,33 +1,26 @@
-import { materials, type Settings, type Surface } from './config.ts'
+import { materials, type Settings } from './config.ts'
 import { clamp, dot, random, sub, TAU } from './math.ts'
 import type { View } from './camera.ts'
 import { Resonator } from './score.ts'
 import type { State } from './sim.ts'
 
-// Band edges (Hz), acoustic gain, periodic bite and soft-snow rush.
-const timbre: Record<Surface, [number, number, number, number, number]> = {
-  groom: [1450, 7900, .73, .04, .08], ice: [3100, 12800, 1.24, .52, .02],
-  powder: [125, 1480, .53, .01, .76], crust: [910, 9700, 1.12, .35, .18],
-  chop: [570, 6500, .88, .24, .31], corn: [650, 4400, .78, .11, .4], slush: [280, 3500, .72, .14, .53],
-  grass: [450, 3400, .93, .38, .12], dirt: [850, 6900, 1.05, .48, .14],
-  scree: [1200, 11000, 1.22, .63, .08], rock: [2000, 10300, 1.3, .72, .03],
-  wood: [370, 4200, .7, .3, .06], metal: [2300, 11800, .97, .42, .04], lake: [2550, 12000, 1.11, .46, .03],
-  asphalt: [1540, 10400, 1.26, .56, .07],
-}
 export interface Cue {
   speed: number, surface: number, left: number, right: number, slip: number, chat: number, edge: number,
   air: boolean, impact: number, contact: number, wind: number, master: number, pan: number,
   near: number, side: number, flex: number, thump: number, pass: number, tick: number
   score: number, balance: number, spread: number, windRise: number, windReference: number
+  low: number, high: number, gain: number, chatter: number, rush: number, frequency: number, ring: number
 }
 export function cue(s: State, c: Settings, near = 0, side = 0, view?: View): Cue {
   const { skis, wind, master, thump, pass, score, windRise, windReference } = c.sound
+  const { low, high, gain, chatter, rush, frequency, ring } = c[s.snow]
   const pan = view ? clamp(dot(sub(s.p, view.eye), view.r) * .54, -.78, .78) : 0
   const spread = c.sound.spread * (view ? dot(view.r, s.frame.r) : 1)
   return { speed: s.speed, surface: materials.indexOf(s.snow), left: s.leftLoad, right: s.rightLoad,
     slip: Math.abs(s.slip), chat: s.chatter, edge: Math.abs(s.edge), air: s.mode === 'air',
     impact: s.impactTick, contact: skis, wind, master, pan, near, side, flex: s.flex,
-    thump: Math.sqrt(s.efh) * thump, pass, tick: s.tick, score, balance: s.lean, spread, windRise, windReference }
+    thump: Math.sqrt(s.efh) * thump, pass, tick: s.tick, score, balance: s.lean, spread, windRise, windReference,
+    low, high, gain, chatter, rush, frequency, ring }
 }
 const clampAudio = (a: number) => a / Math.sqrt(1 + a * a)
 
@@ -37,6 +30,7 @@ class Channel {
   noise: () => number
   low = 0; high = 0; grain = 0; rumble = 0; gust = 0; cloth = 0; gustLow = 0
   detail = 0; load = 0; howl = 0; pass = 0; sand = 0
+  mode = 0; band = 0
   constructor(seed: number) { this.noise = random(seed) }
 }
 export interface Levels { ski: number, wind: number, impact: number, pass: number, peak: number, power: number }
@@ -58,6 +52,8 @@ export class Synth {
   private f2 = 0
   private snow = 0
   private rasp = 0
+  private filter = 0
+  private resonance = 0
   private rate: number
   private follow: number
   private fast: number
@@ -81,7 +77,13 @@ export class Synth {
     a.grain += (n - a.grain) * this.rush
     a.rumble += (a.grain - a.rumble) * this.body
     a.sand += (m - a.sand) * this.gust
-    a.detail = a.load * ((a.high - a.low) * (1 + a.sand * 4.3) + this.snow * 3.1 * a.grain + .38 * a.rumble)
+    // Each ski has a slightly different, noisy bending mode. Pressure
+    // excites it rather than playing back a pitched scrape loop.
+    const w = this.filter * (a === this.left ? .977 : 1.023)
+    a.mode += w * a.band
+    a.band += w * (n - a.mode - .127 * a.band)
+    a.detail = a.load * ((a.high - a.low) * (1 + a.sand * 4.3) + this.snow * 3.1 * a.grain
+      + .38 * a.rumble + this.resonance * a.band)
     a.gust += (m - a.gust) * this.rush
     a.gustLow += (a.gust - a.gustLow) * this.body
     a.cloth += (a.gustLow - a.cloth) * this.gust
@@ -90,8 +92,9 @@ export class Synth {
     return a.pass * (a.grain + 1.55 * a.rumble)
   }
   render(c: Cue, left: Float32Array, right: Float32Array, start = 0, end = left.length, trace?: Levels) {
-    const [lo, hi, gain, rasp, snow] = timbre[materials[c.surface]]
-    const f1 = 1 - Math.exp(-TAU * lo / this.rate), f2 = 1 - Math.exp(-TAU * hi / this.rate)
+    const { low, high, gain, chatter, rush } = c
+    const f1 = 1 - Math.exp(-TAU * low / this.rate), f2 = 1 - Math.exp(-TAU * high / this.rate)
+    const filter = 2 * Math.sin(Math.PI * Math.min(.16, c.frequency * (.9 + .007 * c.speed) / this.rate))
     const friction = .12 * c.contact * Math.min(1.45, Math.sqrt(c.speed / 14)) * (1 + .115 * Math.min(5, c.slip) + c.edge * .18)
     const l = c.air ? 0 : friction * Math.sqrt(clamp(c.left, 0, 2.8)), r = c.air ? 0 : friction * Math.sqrt(clamp(c.right, 0, 2.8))
     const air = c.wind * (.012 + .59 * Math.min(2.8, (c.speed / c.windReference) ** c.windRise)) * (1 - .22 * c.flex)
@@ -114,7 +117,9 @@ export class Synth {
       this.air += (air - this.air) * this.follow
       this.gain += (gain - this.gain) * this.follow
       this.f1 += (f1 - this.f1) * this.follow; this.f2 += (f2 - this.f2) * this.follow
-      this.snow += (snow - this.snow) * this.follow; this.rasp += (rasp + .41 * c.chat - this.rasp) * this.follow
+      this.snow += (rush - this.snow) * this.follow; this.rasp += (chatter + .41 * c.chat - this.rasp) * this.follow
+      this.filter += (filter - this.filter) * this.follow
+      this.resonance += (c.ring - this.resonance) * this.follow
       this.phase += dt * (27 + .39 * c.speed)
       this.tremolo = .68 * Math.sin(this.phase) + .32 * Math.sin(this.phase * 1.84)
       const gl = this.channel(a, l, pass * (1 - c.side * .82), this.f2, this.f1)

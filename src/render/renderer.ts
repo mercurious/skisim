@@ -61,6 +61,7 @@ export class Renderer {
   private spray = new Batch()
   private mesh = new Mesh(16384)
   private frame = 0
+  get frames() { return this.frame }
   lastView?: View
   constructor(gpu: Gpu) {
     this.gpu = gpu
@@ -124,8 +125,8 @@ export class Renderer {
   }
   // Some headless compositors return a magenta sentinel for canvas.toDataURL().
   // Copy the presented texture in the same task, before the swapchain advances.
-  async readback(type = 'image/png', quality = .93) {
-    const { device, context, format } = this.gpu
+  private async pixels<T>(read: (data: Uint8Array<ArrayBuffer>, width: number, height: number, stride: number) => T) {
+    const { device, context } = this.gpu
     const texture = context.getCurrentTexture()
     const { width, height } = texture
     const bytesPerRow = Math.ceil(width / 64) * 256
@@ -134,22 +135,32 @@ export class Renderer {
     encoder.copyTextureToBuffer({ texture }, { buffer: dst, bytesPerRow }, [width, height])
     device.queue.submit([encoder.finish()])
     await dst.mapAsync(GPUMapMode.READ)
-    const raw = new Uint8ClampedArray(dst.getMappedRange())
-    const pixels = new ImageData(width, height)
-    for (let row = 0; row < height; row++) {
-      pixels.data.set(raw.subarray(row * bytesPerRow, row * bytesPerRow + width * 4), row * width * 4)
-    }
-    dst.unmap(); dst.destroy()
-    if (format === 'bgra8unorm') {
-      const data = pixels.data
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i + 2]; data[i + 2] = data[i]; data[i] = r
+    try { return read(new Uint8Array(dst.getMappedRange()), width, height, bytesPerRow) }
+    finally { dst.unmap(); dst.destroy() }
+  }
+  videoFrame(timestamp: number) {
+    return this.pixels((data, codedWidth, codedHeight, stride) => new VideoFrame(data, {
+      codedWidth, codedHeight, timestamp, layout: [{ offset: 0, stride }],
+      format: this.gpu.format === 'bgra8unorm' ? 'BGRA' : 'RGBA',
+    }))
+  }
+  readback(type = 'image/png', quality = .93) {
+    return this.pixels((raw, width, height, stride) => {
+      const pixels = new ImageData(width, height)
+      for (let row = 0; row < height; row++) {
+        pixels.data.set(raw.subarray(row * stride, row * stride + width * 4), row * width * 4)
       }
-    }
-    const flat = document.createElement('canvas')
-    flat.width = width; flat.height = height
-    flat.getContext('2d', { willReadFrequently: true })!.putImageData(pixels, 0, 0)
-    return flat.toDataURL(type, quality)
+      if (this.gpu.format === 'bgra8unorm') {
+        const data = pixels.data
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i + 2]; data[i + 2] = data[i]; data[i] = r
+        }
+      }
+      const flat = document.createElement('canvas')
+      flat.width = width; flat.height = height
+      flat.getContext('2d', { willReadFrequently: true })!.putImageData(pixels, 0, 0)
+      return flat.toDataURL(type, quality)
+    })
   }
   private resize(w: number, h: number) {
     if (this.image?.width === w && this.image.height === h) return
@@ -172,7 +183,7 @@ export class Renderer {
       this.current = world
     }
     const land = this.landscape!
-    land.center(s.p)
+    land.center(s.p, s.vel)
     this.imprint.update(snow, s.p)
     const body = pose(s, c, world)
     const view = this.lastView = camera.view(s, c, world, body.head, w / h)

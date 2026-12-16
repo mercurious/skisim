@@ -9,7 +9,12 @@
     "check": "tsc --noEmit",
     "build": "npm run check && vite build --base ./",
     "test": "node --test test/*.test.ts",
-    "capture": "node tools/capture.mjs"
+    "capture": "node tools/capture.mjs",
+    "record": "node tools/record.ts",
+    "film": "node tools/film.mjs",
+    "mix": "node tools/mix.mjs",
+    "timing": "node tools/timing.mjs",
+    "ride": "node tools/ride.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
