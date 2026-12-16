@@ -7,10 +7,12 @@ import { pack, unpack } from '../src/recording.ts'
 import { Session } from '../src/session.ts'
 import { airInput, throws } from '../src/sets.ts'
 import { shots } from './shots.ts'
+import { keys } from '../test/keyboard.ts'
 
 const output = 'evidence/inputs'
 await mkdir(output, { recursive: true })
 const lengths: Record<string, number> = { descent: 362, triple: 27, jump: 6, cliff: 5, flat: 5, road: 5, box: 5, shoreline: 7 }
+lengths['keys-back'] = lengths['keys-spin'] = 6
 for (const key of ['backflip', 'spin', 'offaxis', 'switch']) {
   lengths[key] = 6
   lengths[`${key}-short`] = 7
@@ -18,7 +20,8 @@ for (const key of ['backflip', 'spin', 'offaxis', 'switch']) {
 for (const shot of shots) lengths[shot.run] = Math.max(lengths[shot.run] || 0, shot.from + shot.seconds)
 const catalog = []
 for (const [id, seconds] of Object.entries(lengths)) {
-  const course = id === 'descent' ? 'mountain' : id === 'triple' ? 'park' : id === 'storm' ? 'glades' : id
+  const keyboard = id.startsWith('keys-') ? keys(id) : undefined
+  const course = keyboard ? 'jump' : id === 'descent' ? 'mountain' : id === 'triple' ? 'park' : id === 'storm' ? 'glades' : id
   const route = line(course), u = neutral(), c = defaults()
   if (id === 'storm') { c.weather.overcast = .79; c.weather.snowfall = .82; c.weather.drift = -4.4 }
   const recording = new Session(route.terrain, route.drop, c)
@@ -29,7 +32,8 @@ for (const [id, seconds] of Object.entries(lengths)) {
     if (id === 'triple') {
       const at = s.p.z < 3850 ? 0 : s.p.z < 4050 ? 1 : 2
       airInput(s, jumps[at], u, 3735 + 210 * at)
-    } else route.steer(s, c, u)
+    } else if (keyboard) keyboard(s, c, u)
+    else route.steer(s, c, u)
     recording.advance(u)
     if (before !== s.mode) events.push({ tick: s.tick, mode: s.mode, x: s.p.x, z: s.p.z, speed: s.speed, efh: s.efh,
       duration: s.lastAir, landing: s.landing, switch: s.switch, momentum: s.momentum })

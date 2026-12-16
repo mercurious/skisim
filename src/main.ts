@@ -36,7 +36,11 @@ async function main() {
   let route = line(name, seed), run = new Session(route.terrain, route.drop, c)
   let waiting = true, paused = false, pilot = manual, rewinding = false
   let dirty = true, then = 0, scale = 1, paced = 0, muted = false
-  const ui = new UI(c, action, () => { run.edit(); dirty = true })
+  const ui = new UI(c, action, () => {
+    if (!run.replaying) run.edit()
+    if (run.state.tick === 0) camera.reset()
+    dirty = true
+  })
   const input = new Input(canvas, action)
   const map = new TrailMap(seed, spec => {
     route = spec; name = 'mountain'; seed = spec.terrain.seed
@@ -53,6 +57,8 @@ async function main() {
   }
   function reset() {
     run = new Session(route.terrain, route.drop, c)
+    run.onRestore = () => ui.sync()
+    ui.playback(false)
     renderer.traces.reset(); clock.reset(); camera.reset(); cameraHistory.length = 0
     Object.assign(automatic, neutral()); input.clear()
     dirty = true; waiting = !manual; paused = rewinding = false
@@ -65,12 +71,21 @@ async function main() {
     route = { ...line(name, seed), drop: saved.run.drop }
     reset()
     run.run = saved.run
-    run.replay()
-    pilot = waiting = paused = false
     camera.lens = lens
+    playTape()
+  }
+  function playTape() {
+    run.replay()
+    input.clear(); renderer.traces.reset(); clock.reset(); camera.reset(); cameraHistory.length = 0
+    rewinding = pilot = waiting = paused = false
     camera.step(run.state, c, route.terrain)
-    ui.toggle(''); ui.start(false, false)
+    ui.toggle(''); ui.playback(true); ui.start(false, false)
     then = 0; dirty = true
+  }
+  function takeOver() {
+    run.edit()
+    ui.playback(false)
+    pilot = false
   }
   async function download() {
     if (!run.run.tape.length) {
@@ -109,11 +124,10 @@ async function main() {
       ui.toggle(''); reset(); unlock()
       if (key === 'drop') waiting = false
     } else if (key === 'replay' && run.run.tape.length) {
-      run.replay(); renderer.traces.reset(); camera.reset(); paused = waiting = false
-      ui.toggle(''); unlock()
+      playTape(); unlock()
     } else if (key === 'pilot') {
+      if (run.replaying) takeOver()
       pilot = !pilot
-      if (run.replaying) run.replaying = false
       waiting = paused = false; ui.toggle(''); unlock()
     } else if (key === 'pause') {
       if (waiting) { waiting = false; unlock() }
@@ -129,11 +143,12 @@ async function main() {
       ui.toggle(key)
       if (key === 'map' && ui.panel === 'map') map.show(run.state, route)
     }
+    if (run.ended && !paused && !waiting) takeOver()
     dirty = true
     ui.start(waiting, paused)
   }
   function step(u: Intent, rewind: boolean) {
-    if (rewinding && !rewind && run.replaying) { run.replaying = false; pilot = false }
+    if (rewinding && !rewind && run.replaying) takeOver()
     if (pilot && !run.replaying && !rewind) u = route.steer(run.state, c, automatic)
     if (!manual && !rewind) cameraHistory[run.state.tick % run.historyTicks] = camera.snapshot()
     const s = run.advance(u, rewind)
@@ -158,7 +173,7 @@ async function main() {
     if (playing()) {
       clock.advance(elapsed, () => {
         const u = input.poll(c)
-        step(u, input.rewind)
+        if (playing()) step(u, input.rewind)
       })
       if (run.ended) { paused = true; ui.start(false, true) }
       input.vibrate(run.state, c, now)
@@ -174,7 +189,7 @@ async function main() {
     const { near, side } = nearby(route.terrain, run.state)
     audio.update(cue(run.state, c, near, side, renderer.lastView), playing() && !rewinding)
     ui.update(run.state, now, gpu.timer.average, canvas)
-    if (!muted) ui.status(rewinding ? 'Rewinding' : run.ended ? 'Replay complete' : run.replaying ? 'Replay' : pilot ? 'Pilot' : '')
+    if (!muted) ui.status(rewinding && playing() ? 'Rewinding' : run.ended ? 'Replay complete' : run.replaying ? 'Replay' : pilot ? 'Pilot' : '')
     requestAnimationFrame(frame)
   }
   window.addEventListener('resize', () => { dirty = true })

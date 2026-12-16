@@ -11,7 +11,7 @@ button:hover, select:hover { background: #43627b80; color: white; }
 button:active { color: var(--sun); }
 button:disabled { color: #9fb4c4; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-#cue, #notice, #status, aside { position: fixed; background: var(--ink); border-radius: 5px; box-shadow: 0 7px 24px #0e24352e; }
+#cue, #notice, #status, aside { position: fixed; background: var(--ink); border-radius: 5px; box-shadow: 0 7px 24px rgb(0 0 0 / .18); }
 #cue, #notice { left: clamp(16px, 3vw, 50px); bottom: clamp(18px, 4vh, 54px); }
 #cue { display: flex; align-items: stretch; overflow: hidden; font-size: 14px; }
 #cue button { padding: .93rem 1.13rem; }

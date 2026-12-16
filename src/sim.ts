@@ -198,11 +198,12 @@ export class Simulation {
     s.pressure = support
     s.lateral = lateral
     torque(s, c, f)
-    const bias = c.response.loadSplit * Math.tanh(lateral / (.65 * g))
+    const stance = s.switch ? -1 : 1
+    const bias = c.response.loadSplit * Math.tanh(lateral / (.65 * g)) * stance
     s.leftLoad = load * (.5 + bias)
     s.rightLoad = load - s.leftLoad
-    s.leftEdge = s.edge * (.942 + .058 * Math.sign(s.edge))
-    s.rightEdge = s.edge * (.942 - .058 * Math.sign(s.edge))
+    s.leftEdge = s.edge * (.942 + .058 * sign * stance)
+    s.rightEdge = s.edge * (.942 - .058 * sign * stance)
     const inclination = Math.atan2(lateral, Math.max(.46 * g, N))
     s.lean = approach(s.lean, clamp(inclination, -1.09, 1.09), DT, c.response.lean)
 

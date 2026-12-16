@@ -19,6 +19,7 @@ export class UI {
   private group = byId<HTMLSelectElement>('group')
   private config: Settings
   private edit: () => void
+  private replay = false
   private last = 0
   panel = ''
   constructor(c: Settings, action: (name: string) => void, edit: () => void) {
@@ -34,7 +35,7 @@ export class UI {
     this.group.onchange = () => this.tune()
     byId('reset').onclick = () => this.tune(true)
     const dl = this.telemetry.querySelector('dl')!
-    for (const label of ['Speed', 'Load', 'Edges L / R', 'Loads L / R', 'Slip', 'Snow', 'Sink', 'Grip loss', 'Flight', 'L (N·m·s)', 'Fall height', 'GPU', 'Canvas']) {
+    for (const label of ['Speed', 'Load', 'Edges L / R', 'Loads L / R', 'Slip', 'Snow', 'Sink', 'Grip loss', 'Flight', 'L (N·m·s)', 'Equivalent fall height', 'GPU', 'Canvas']) {
       const dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label
       dl.append(dt, dd); this.metrics.push(dd)
@@ -46,17 +47,29 @@ export class UI {
       byId('lines').append(button)
     }
   }
+  playback(active: boolean) {
+    if (this.replay === active) return
+    this.replay = active
+    this.sync()
+  }
+  sync() {
+    if (this.panel === 'settings') this.tune()
+  }
   private tune(reset = false) {
     const section = this.group.value as TuningGroup
     const fields = byId('values')
     fields.replaceChildren()
     const values: Record<string, number> = this.config[section]
+    const locked = this.replay && !['camera', 'view', 'weather', 'sound', 'controls'].includes(section)
+    byId('readOnly').hidden = !locked
+    byId<HTMLButtonElement>('reset').disabled = locked
     for (const [name, [initial, min, max, step]] of Object.entries(ranges[section])) {
       const bool = max === 1 && min === 0 && step === 1
       const row = document.createElement('label'), input = document.createElement('input'), display = document.createElement('output')
       if (reset) values[name] = initial
       row.textContent = descriptions[name] || human(name)
       input.type = bool ? 'checkbox' : 'range'
+      input.disabled = locked
       input.min = String(min); input.max = String(max); input.step = String(step)
       input.value = display.value = String(values[name]); input.checked = !!values[name]
       input.oninput = () => {

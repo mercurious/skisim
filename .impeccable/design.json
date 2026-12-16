@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T05:37:14.730Z",
+  "title": "Design System: Fall Line",
+  "extensions": {
+    "colorMeta": {
+      "sun": {
+        "role": "primary",
+        "displayName": "Sun",
+        "canonical": "#ffba54",
+        "tonalRamp": [
+          "oklch(15% 0.0310 74.1)",
+          "oklch(26% 0.0607 74.1)",
+          "oklch(38% 0.0973 74.1)",
+          "oklch(49% 0.1213 74.1)",
+          "oklch(61% 0.1411 74.1)",
+          "oklch(72% 0.1326 74.1)",
+          "oklch(84% 0.0875 74.1)",
+          "oklch(95% 0.0324 74.1)"
+        ]
+      },
+      "sun-hover": {
+        "role": "primary",
+        "displayName": "Sunlit hover",
+        "canonical": "#ffd18b",
+        "tonalRamp": [
+          "oklch(15% 0.0224 77.3)",
+          "oklch(26% 0.0437 77.3)",
+          "oklch(38% 0.0702 77.3)",
+          "oklch(49% 0.0875 77.3)",
+          "oklch(61% 0.1017 77.3)",
+          "oklch(72% 0.0956 77.3)",
+          "oklch(84% 0.0631 77.3)",
+          "oklch(95% 0.0234 77.3)"
+        ]
+      },
+      "sun-text": {
+        "role": "neutral",
+        "displayName": "Dark lettering",
+        "canonical": "#19212c",
+        "tonalRamp": [
+          "oklch(15% 0.0053 256.4)",
+          "oklch(26% 0.0104 256.4)",
+          "oklch(38% 0.0166 256.4)",
+          "oklch(49% 0.0207 256.4)",
+          "oklch(61% 0.0241 256.4)",
+          "oklch(72% 0.0227 256.4)",
+          "oklch(84% 0.0149 256.4)",
+          "oklch(95% 0.0055 256.4)"
+        ]
+      },
+      "readout": {
+        "role": "primary",
+        "displayName": "Pale amber",
+        "canonical": "#ffcf82",
+        "tonalRamp": [
+          "oklch(15% 0.0241 78.4)",
+          "oklch(26% 0.0470 78.4)",
+          "oklch(38% 0.0755 78.4)",
+          "oklch(49% 0.0941 78.4)",
+          "oklch(61% 0.1094 78.4)",
+          "oklch(72% 0.1029 78.4)",
+          "oklch(84% 0.0678 78.4)",
+          "oklch(95% 0.0252 78.4)"
+        ]
+      },
+      "focus": {
+        "role": "secondary",
+        "displayName": "Glacial cyan",
+        "canonical": "#88eaf0",
+        "tonalRamp": [
+          "oklch(15% 0.0204 200.7)",
+          "oklch(26% 0.0399 200.7)",
+          "oklch(38% 0.0641 200.7)",
+          "oklch(49% 0.0799 200.7)",
+          "oklch(61% 0.0929 200.7)",
+          "oklch(72% 0.0873 200.7)",
+          "oklch(84% 0.0576 200.7)",
+          "oklch(95% 0.0214 200.7)"
+        ]
+      },
+      "descent": {
+        "role": "tertiary",
+        "displayName": "Descent orange",
+        "canonical": "#ea5323",
+        "tonalRamp": [
+          "oklch(15% 0.0430 36.9)",
+          "oklch(26% 0.0840 36.9)",
+          "oklch(38% 0.1348 36.9)",
+          "oklch(49% 0.1681 36.9)",
+          "oklch(61% 0.1954 36.9)",
+          "oklch(72% 0.1837 36.9)",
+          "oklch(84% 0.1212 36.9)",
+          "oklch(95% 0.0449 36.9)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#101e2def",
+        "tonalRamp": [
+          "oklch(15% 0.0077 251.2)",
+          "oklch(26% 0.0151 251.2)",
+          "oklch(38% 0.0243 251.2)",
+          "oklch(49% 0.0303 251.2)",
+          "oklch(61% 0.0352 251.2)",
+          "oklch(72% 0.0331 251.2)",
+          "oklch(84% 0.0218 251.2)",
+          "oklch(95% 0.0081 251.2)"
+        ]
+      },
+      "header": {
+        "role": "neutral",
+        "displayName": "Solid ink",
+        "canonical": "#112030",
+        "tonalRamp": [
+          "oklch(15% 0.0082 251.1)",
+          "oklch(26% 0.0160 251.1)",
+          "oklch(38% 0.0257 251.1)",
+          "oklch(49% 0.0320 251.1)",
+          "oklch(61% 0.0372 251.1)",
+          "oklch(72% 0.0350 251.1)",
+          "oklch(84% 0.0231 251.1)",
+          "oklch(95% 0.0086 251.1)"
+        ]
+      },
+      "snow": {
+        "role": "neutral",
+        "displayName": "Snow white",
+        "canonical": "#f2f6f9",
+        "tonalRamp": [
+          "oklch(15% 0.0013 239.8)",
+          "oklch(26% 0.0025 239.8)",
+          "oklch(38% 0.0040 239.8)",
+          "oklch(49% 0.0050 239.8)",
+          "oklch(61% 0.0059 239.8)",
+          "oklch(72% 0.0055 239.8)",
+          "oklch(84% 0.0036 239.8)",
+          "oklch(95% 0.0013 239.8)"
+        ]
+      },
+      "light": {
+        "role": "neutral",
+        "displayName": "Pale blue",
+        "canonical": "#c1d5e3",
+        "tonalRamp": [
+          "oklch(15% 0.0064 238.3)",
+          "oklch(26% 0.0125 238.3)",
+          "oklch(38% 0.0200 238.3)",
+          "oklch(49% 0.0250 238.3)",
+          "oklch(61% 0.0291 238.3)",
+          "oklch(72% 0.0273 238.3)",
+          "oklch(84% 0.0180 238.3)",
+          "oklch(95% 0.0067 238.3)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Slate rule",
+        "canonical": "#4f6479",
+        "tonalRamp": [
+          "oklch(15% 0.0093 248.7)",
+          "oklch(26% 0.0182 248.7)",
+          "oklch(38% 0.0292 248.7)",
+          "oklch(49% 0.0363 248.7)",
+          "oklch(61% 0.0423 248.7)",
+          "oklch(72% 0.0397 248.7)",
+          "oklch(84% 0.0262 248.7)",
+          "oklch(95% 0.0097 248.7)"
+        ]
+      },
+      "row-rule": {
+        "role": "neutral",
+        "displayName": "Faint row rule",
+        "canonical": "#9db4cb3b",
+        "tonalRamp": [
+          "oklch(15% 0.0092 248.4)",
+          "oklch(26% 0.0180 248.4)",
+          "oklch(38% 0.0288 248.4)",
+          "oklch(49% 0.0359 248.4)",
+          "oklch(61% 0.0418 248.4)",
+          "oklch(72% 0.0393 248.4)",
+          "oklch(84% 0.0259 248.4)",
+          "oklch(95% 0.0096 248.4)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Slate wash",
+        "canonical": "#43627b80",
+        "tonalRamp": [
+          "oklch(15% 0.0120 243.6)",
+          "oklch(26% 0.0234 243.6)",
+          "oklch(38% 0.0375 243.6)",
+          "oklch(49% 0.0468 243.6)",
+          "oklch(61% 0.0544 243.6)",
+          "oklch(72% 0.0511 243.6)",
+          "oklch(84% 0.0337 243.6)",
+          "oklch(95% 0.0125 243.6)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field slate",
+        "canonical": "#243849",
+        "tonalRamp": [
+          "oklch(15% 0.0087 245.0)",
+          "oklch(26% 0.0171 245.0)",
+          "oklch(38% 0.0274 245.0)",
+          "oklch(49% 0.0341 245.0)",
+          "oklch(61% 0.0397 245.0)",
+          "oklch(72% 0.0373 245.0)",
+          "oklch(84% 0.0246 245.0)",
+          "oklch(95% 0.0091 245.0)"
+        ]
+      },
+      "map-action": {
+        "role": "neutral",
+        "displayName": "Map action",
+        "canonical": "#36556e",
+        "tonalRamp": [
+          "oklch(15% 0.0122 243.9)",
+          "oklch(26% 0.0238 243.9)",
+          "oklch(38% 0.0382 243.9)",
+          "oklch(49% 0.0477 243.9)",
+          "oklch(61% 0.0554 243.9)",
+          "oklch(72% 0.0521 243.9)",
+          "oklch(84% 0.0344 243.9)",
+          "oklch(95% 0.0127 243.9)"
+        ]
+      },
+      "map-hover": {
+        "role": "neutral",
+        "displayName": "Map action hover",
+        "canonical": "#49728f",
+        "tonalRamp": [
+          "oklch(15% 0.0143 240.4)",
+          "oklch(26% 0.0279 240.4)",
+          "oklch(38% 0.0447 240.4)",
+          "oklch(49% 0.0557 240.4)",
+          "oklch(61% 0.0648 240.4)",
+          "oklch(72% 0.0609 240.4)",
+          "oklch(84% 0.0402 240.4)",
+          "oklch(95% 0.0149 240.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Panel title",
+        "purpose": "Name the open tool in its sticky header."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Short instructions and explanations."
+      },
+      "label": {
+        "displayName": "Cue label",
+        "purpose": "Name each action in the drop cue."
+      },
+      "keycap": {
+        "displayName": "Keycap",
+        "purpose": "Show a shortcut next to its action."
+      },
+      "telemetry": {
+        "displayName": "Telemetry value",
+        "purpose": "Keep live readings and units aligned."
+      }
+    },
+    "shadows": [
+      {
+        "name": "instrument",
+        "value": "0 7px 24px rgb(0 0 0 / .18)",
+        "purpose": "Separate the cue, notices, status or panel from the mountain."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact tools (max-width)",
+        "value": "680px"
+      },
+      {
+        "name": "stacked relief (max-width)",
+        "value": "535px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Drop in",
+      "kind": "button",
+      "refersTo": "button-drop",
+      "description": "The only solid amber action. Its label changes to Continue on pause.",
+      "html": "<div class=\"ds-cue\"><button class=\"ds-drop\"><svg width=\"15\" height=\"16\" viewBox=\"0 0 15 16\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 1 14 8 2 15Z\"/></svg><span>Drop in</span><kbd>Enter</kbd></button></div>",
+      "css": ".ds-cue{display:inline-flex;align-items:stretch;overflow:hidden;background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:14px}.ds-cue button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:13.95px 16.95px}.ds-cue button:hover{color:white;background:#43627b80}.ds-cue button:active{color:var(--sun,#ffba54)}.ds-cue button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-cue kbd{font:600 11.85px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #a8bdd080;min-width:22.05px;border-radius:4px;padding:0 4.2px;text-align:center}.ds-cue button.ds-drop{color:#19212c;background:var(--sun,#ffba54)}.ds-cue button.ds-drop:hover{background:#ffd18b}.ds-cue button.ds-drop kbd{border-color:#4d3b2680}"
+    },
+    {
+      "name": "Tool shortcut",
+      "kind": "button",
+      "refersTo": "button-tool",
+      "description": "A text action with its key inside the same target.",
+      "html": "<div class=\"ds-cue\"><button>Controls <kbd>H</kbd></button></div>",
+      "css": ".ds-cue{display:inline-flex;align-items:stretch;overflow:hidden;background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:14px}.ds-cue button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:13.95px 16.95px}.ds-cue button:hover{color:white;background:#43627b80}.ds-cue button:active{color:var(--sun,#ffba54)}.ds-cue button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-cue kbd{font:600 11.85px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #a8bdd080;min-width:22.05px;border-radius:4px;padding:0 4.2px;text-align:center}"
+    },
+    {
+      "name": "Map action",
+      "kind": "button",
+      "refersTo": "button-map",
+      "description": "Secondary fill for New mountain and Choose zone.",
+      "html": "<div class=\"ds-map\"><button>New mountain</button></div>",
+      "css": ".ds-map{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:13.05px;display:flex;flex-direction:column;padding:14.7px 16.5px}.ds-map button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:6.6px;border-radius:3px;background:#36556e}.ds-map button:hover{color:white;background:#43627b80}.ds-map button:active{color:var(--sun,#ffba54)}.ds-map button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-map button:hover{background:#49728f}"
+    },
+    {
+      "name": "Test line",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Direct destinations share a ruled list.",
+      "html": "<div class=\"ds-map\"><button>Groomed piste</button><button>Roller line</button><button>Scoured ice</button></div>",
+      "css": ".ds-map{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:13.05px;display:flex;flex-direction:column;padding:14.7px 16.5px}.ds-map button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;width:100%;padding:7.8px 0;justify-content:flex-start;border-top:1px solid var(--rule,#4f6479)}.ds-map button:hover{color:white;background:#43627b80}.ds-map button:active{color:var(--sun,#ffba54)}.ds-map button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}"
+    },
+    {
+      "name": "Drop cue",
+      "kind": "nav",
+      "refersTo": "cue",
+      "description": "A single strip for entry and tools. Narrow screens omit keycaps.",
+      "html": "<nav class=\"ds-cue\" aria-label=\"Ski controls\"><button class=\"ds-drop\"><svg width=\"15\" height=\"16\" viewBox=\"0 0 15 16\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2 1 14 8 2 15Z\"/></svg><span>Drop in</span><kbd>Enter</kbd></button><button>Controls <kbd>H</kbd></button><button>Map <kbd>M</kbd></button><button>Settings <kbd>G</kbd></button></nav>",
+      "css": ".ds-cue{display:inline-flex;align-items:stretch;overflow:hidden;background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:14px}.ds-cue button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:13.95px 16.95px}.ds-cue button:hover{color:white;background:#43627b80}.ds-cue button:active{color:var(--sun,#ffba54)}.ds-cue button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-cue kbd{font:600 11.85px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #a8bdd080;min-width:22.05px;border-radius:4px;padding:0 4.2px;text-align:center}.ds-cue button.ds-drop{color:#19212c;background:var(--sun,#ffba54)}.ds-cue button.ds-drop:hover{background:#ffd18b}.ds-cue button.ds-drop kbd{border-color:#4d3b2680}@media(max-width:680px){.ds-cue{display:flex;font-size:12.3px}.ds-cue button{flex:auto;gap:4.95px;padding:14.1px 7.5px}.ds-cue kbd{display:none}}"
+    },
+    {
+      "name": "Controls panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A sticky close control above short instructions and paired bindings.",
+      "html": "<aside class=\"ds-panel\"><header><h1>Controls</h1><button aria-label=\"Close panel\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M3 3 15 15M3 15 15 3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"/></svg></button></header><p>Tip the skis to turn. Roll through flat to change edges. Hold space to get low, then release as the ground rises.</p><dl><dt>Edge left / right</dt><dd>A / D</dd><dt>Tips / tails</dt><dd>W / S</dd><dt>Flex / extend</dt><dd>Space / release</dd></dl></aside>",
+      "css": ".ds-panel{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;padding:0 20.4px 21px;max-width:341.7px;max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--rule,#4f6479) transparent}.ds-panel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:15px 0 11.1px;background:#112030}.ds-panel h1{font-size:20.7px;font-weight:640;letter-spacing:-.022em;margin:0}.ds-panel p{color:var(--light,#c1d5e3);margin:3.3px 0 12.6px;text-wrap:pretty}.ds-panel button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:10.5px;margin-right:-10.5px}.ds-panel button:hover{color:white;background:#43627b80}.ds-panel button:active{color:var(--sun,#ffba54)}.ds-panel button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-panel dl{display:grid;grid-template-columns:auto 1fr;margin:0;font-size:13.65px}.ds-panel :is(dt,dd){padding:6.9px 0;border-bottom:1px solid #9db4cb3b}.ds-panel dt{color:var(--light,#c1d5e3)}.ds-panel dd{margin:0;text-align:right;font-weight:570;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Mountain seed",
+      "kind": "input",
+      "refersTo": "seed",
+      "description": "The seed stays editable beside its short label.",
+      "html": "<label class=\"ds-seed\">Seed <input type=\"number\" min=\"1\" max=\"2147483647\" value=\"1949\" aria-label=\"Mountain seed\"></label>",
+      "css": ".ds-seed{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;font-size:13.05px;display:flex;gap:8.7px;align-items:center;padding:14.7px 16.5px}.ds-seed input{font:inherit;color:inherit;min-width:0;width:100%;padding:6.15px 8.1px;background:#273c50;border:0;border-radius:2px;cursor:text;caret-color:var(--sun,#ffba54)}.ds-seed input:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}"
+    },
+    {
+      "name": "Tuning group",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "The native selector sits in line with its label.",
+      "html": "<label class=\"ds-group\">Tune <select><option>Camera</option><option>Body</option><option>Controls</option><option>View</option><option>Weather</option><option>Sound</option></select></label>",
+      "css": ".ds-group{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;gap:15px;padding:14.7px 16.5px}.ds-group select{font:inherit;color:inherit;cursor:pointer;background:#243849;border:1px solid var(--rule,#4f6479);border-radius:3px;flex:1;padding:7.8px 9.75px}.ds-group select:hover{background:#43627b80;color:white}.ds-group select:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}"
+    },
+    {
+      "name": "Tuning row",
+      "kind": "input",
+      "refersTo": "tuning-row",
+      "description": "A full-width range under the label and value, or a checkbox beside the label.",
+      "html": "<div class=\"ds-tune\"><label>Bank <output>0.21</output><input aria-label=\"Bank\" type=\"range\" min=\"0\" max=\"0.82\" step=\"0.01\" value=\"0.21\"></label><label>Steady POV in flight <input type=\"checkbox\"></label></div>",
+      "css": ".ds-tune{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;padding:14.7px 16.5px}.ds-tune label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 7.5px;color:var(--light,#c1d5e3);font-size:13.35px}.ds-tune label+label{margin-top:10.2px}.ds-tune output{color:white;font-variant-numeric:tabular-nums}.ds-tune input{accent-color:var(--sun,#ffba54);cursor:pointer}.ds-tune input[type=range]{margin:0;grid-column:1/-1;width:100%}.ds-tune input:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}"
+    },
+    {
+      "name": "Telemetry",
+      "kind": "custom",
+      "refersTo": "telemetry",
+      "description": "An optional readout with a direct shortcut to tuning.",
+      "html": "<aside class=\"ds-telemetry\"><h2>Telemetry</h2><dl><dt>Speed</dt><dd>3.31 m/s</dd><dt>Load</dt><dd>0.98 g</dd><dt>Snow</dt><dd>Crust</dd><dt>Equivalent fall height</dt><dd>0.00 m</dd></dl><button>Tune <kbd>G</kbd></button></aside>",
+      "css": ".ds-telemetry{background:var(--ink,#101e2def);border-radius:5px;box-shadow:0 7px 24px rgb(0 0 0 / .18);color:#f2f6f9;color-scheme:dark;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;max-width:252px;padding:14.7px 16.5px}.ds-telemetry h2{font-size:15px;margin:0 0 5.25px;font-weight:610}.ds-telemetry dl{display:grid;grid-template-columns:auto 1fr;margin:0;font-size:12px}.ds-telemetry :is(dt,dd){padding:3.9px 0;border-bottom:1px solid #9db4cb3b}.ds-telemetry dt{color:var(--light,#c1d5e3)}.ds-telemetry dd{margin:0;text-align:right;font-weight:570;font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace;color:#ffcf82}.ds-telemetry button{display:inline-flex;justify-content:center;align-items:center;gap:9.9px;font:inherit;font-weight:560;cursor:pointer;color:inherit;background:none;border:0;padding:7.5px;margin:4.5px 0 -7.5px -7.5px;font-size:13.05px}.ds-telemetry button:hover{color:white;background:#43627b80}.ds-telemetry button:active{color:var(--sun,#ffba54)}.ds-telemetry button:focus-visible{outline:2px solid var(--focus,#88eaf0);outline-offset:-2px}.ds-telemetry kbd{font:600 11.85px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #a8bdd080;min-width:22.05px;border-radius:4px;padding:0 4.2px;text-align:center}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Skier’s Field Notes",
+    "overview": "Low sun casts long blue shadows across the snow. Dark rock frames the descent and distant ridges fade into haze. The skier’s vermilion shell stands out in follow view. In POV, the same sleeves, dark gloves and bright ski tips frame the snow ahead.\n\nThe tools read like notes in the margin of a freeride film. A short instruction, a key or a number sits on dark slate. When the skier drops in, the controls leave the frame.",
+    "keyCharacteristics": [
+      "Warm light on snow, cool shade and a clear view downhill.",
+      "One amber start action beside quiet tool labels.",
+      "Compact, ruled rows with values aligned on the right."
+    ],
+    "rules": [
+      {
+        "name": "The Sun Rule",
+        "body": "Reserve the solid amber button for entering or resuming a run. Map actions stay blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Right Edge Rule",
+        "body": "Align bindings and changing values to the right. Use tabular figures so updates hold their column.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single Shadow Rule",
+        "body": "Lift the whole instrument. Keep the controls inside it flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do leave the snow ahead visible in both cameras.",
+      "Do pair shortcut names with their actions and numbers with their units."
+    ],
+    "donts": [
+      "Don't put a title screen or menu between the skier and the first input.",
+      "Don't turn telemetry into a permanent HUD or add a score."
+    ]
+  }
+}

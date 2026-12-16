@@ -12,6 +12,8 @@ import { throws, under } from '../src/sets.ts'
 import { Simulation } from '../src/sim.ts'
 import { slope } from '../src/terrain.ts'
 import { measureThrow } from './air.ts'
+import { timedDrop } from './paths.ts'
+import { keys } from './keyboard.ts'
 
 test('20 m table: translation follows the parabola and tuck rate follows measured inertia', t => {
   const jump = measureThrow({}), spin = measureThrow(throws.backflip)
@@ -59,7 +61,7 @@ for (const name of ['backflip', 'spin', 'offaxis', 'switch']) {
 }
 
 test('same six-metre ledge: matched landing versus flat on hardpack and powder', t => {
-  for (const surface of ['ice', 'powder'] as const) for (const pitch of [35, 0]) {
+  for (const surface of ['groom', 'ice', 'powder'] as const) for (const pitch of [35, 0]) {
     const platform = cliffRange(6, pitch, surface)
     const sim = new Simulation(platform, { x: 0, z: -3, speed: 12 })
     const u = neutral()
@@ -72,14 +74,40 @@ test('same six-metre ledge: matched landing versus flat on hardpack and powder',
         t.diagnostic(JSON.stringify({ surface, pitch, actual, efh: s.efh, landing: s.landing }))
         assert.ok(Math.abs(actual - pitch) < .5)
         assert.ok(pitch ? s.efh < .65 : Math.abs(s.efh - 6) < .22)
-        assert.equal(s.landing, pitch ? 'clean' : surface === 'ice' ? 'crash' : 'heavy')
+        assert.equal(s.landing, pitch ? 'clean' : surface === 'powder' ? 'heavy' : 'crash')
       }
       if (s.loose.length === 2) loose = true
       if (loose && s.mode === 'snow' && recovered < 0) recovered = s.tick
     }
     assert.ok(impact > 0)
-    if (pitch === 0 && surface === 'ice') assert.ok(loose && recovered > impact && recovered - impact <= 2 * HZ)
+    if (pitch === 0 && surface !== 'powder') assert.ok(loose && recovered > impact && recovered - impact <= 2 * HZ)
     assert.equal(sim.s.mode, 'snow')
+  }
+})
+
+test('timing the legs can rescue a borderline flat drop, not a much harder impact', () => {
+  assert.equal(timedDrop(1, 'still').landing, 'clean')
+  assert.equal(timedDrop(2.5, 'still').landing, 'heavy')
+  assert.equal(timedDrop(2.95, 'still').landing, 'crash')
+  assert.equal(timedDrop(2.95, 'extend').landing, 'crash')
+  assert.equal(timedDrop(2.95, 'absorb').landing, 'heavy')
+  assert.equal(timedDrop(3.5, 'absorb').landing, 'crash')
+})
+
+test('the keyboard envelopes alone permit a flip and a full spin', () => {
+  const q = line('jump')
+  for (const id of ['keys-back', 'keys-spin']) {
+    const sim = new Simulation(q.terrain, q.drop), u = neutral(), input = keys(id)
+    let yaw = 0, prior = 0, low = 1
+    for (let i = 0; i < HZ * 5; i++) {
+      const s = sim.step(input(sim.s, sim.config, u))
+      const h = heading(s.frame.f)
+      yaw += wrap(h - prior) / DEG; prior = h
+      low = Math.min(low, s.frame.u.y)
+    }
+    assert.equal(sim.s.landing, 'clean')
+    if (id === 'keys-back') assert.ok(low < -.94 && sim.s.rotations.x / DEG < -280)
+    else assert.ok(low > .4 && yaw > 320 && yaw < 400)
   }
 })
 

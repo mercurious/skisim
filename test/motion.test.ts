@@ -10,7 +10,7 @@ import { motion } from './motion.ts'
 test('the last unsupported length of ski clears the back of the lip before the flight flag', () => {
   const route = line('park'), sim = new Simulation(route.terrain, route.drop), u = neutral()
   let free = 0, minimum = Infinity
-  while (sim.s.p.z < 3738) {
+  while (sim.s.p.z < 3738 && sim.s.tick < 1200) {
     const s = sim.step(airInput(sim.s, throws.backflip, u, 3735))
     if (s.p.z < 3734 || s.pressure > .025) continue
     if (s.mode === 'snow') free++
@@ -30,5 +30,6 @@ test('turns and air keep the rider framed and the two lenses above the surface',
     assert.ok(peak.followDegreesPerFrame < 2 && peak.povDegreesPerFrame < 10, id)
     assert.ok(peak.armSpan <= .7 && peak.kneeDistance > .24 && peak.headStep < .51, id)
     if (id === 'linked') assert.ok(peak.outsideAdvantage > .06)
+    if (id === 'switch') assert.ok(peak.tipFraming < 1, 'spot the downhill ski length before touchdown')
   }
 })

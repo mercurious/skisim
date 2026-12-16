@@ -6,6 +6,26 @@ import type { Terrain } from './terrain.ts';
 export type Lens = 'follow' | 'pov' | 'overhead' | 'cinema'
 export interface View extends Basis { eye: Vec, fov: number, blur: number }
 
+// Spot a change of stance with the eyes *before* touchdown. Looking along the
+// original end of the skis until contact would demand a sudden 180° head turn.
+function pickup(s: State, c: Settings, t: Terrain, path: Vec) {
+  if (s.air < .13 || s.vel.y > 0 || !c.body.reflex) return 0
+  const clearance = (dt: number) => s.p.y - c.body.height + dt * (s.vel.y - .5 * c.body.gravity * dt)
+    - t.height(s.p.x + dt * s.vel.x, s.p.z + dt * s.vel.z)
+  let lo = 0, hi = .7
+  if (clearance(hi) > 0) return 0
+  for (let i = 0; i < 7; i++) {
+    const mid = (lo + hi) / 2
+    if (clearance(mid) > 0) lo = mid
+    else hi = mid
+  }
+  const omega = Math.hypot(s.omega.x, s.omega.y, s.omega.z)
+  const predicted = rotate(s.rigid.f, unit(s.omega, UP), hi * omega)
+  const reversing = (predicted.x * path.x + predicted.z * path.z < 0) !== s.switch
+  const look = reversing ? smooth(.68, .51, hi) : smooth(.22, .045, hi)
+  return look * smooth(.07, .55, s.rigid.u.y) * c.body.reflex
+}
+
 function clearSight(t: Terrain, from: Vec, to: Vec) {
   // Lift only the boom endpoint. Check the entire segment, not just the lens.
   let extra = 0
@@ -59,8 +79,12 @@ export class Camera {
     const slopeUp = cross(slopeF, direction(this.yaw + Math.PI / 2))
     const facing = s.switch ? mul(s.frame.f, -1) : s.frame.f
     const tracking = air && !p.steady
-    const desired = tracking ? basis(s.rigid.u, s.switch ? mul(s.rigid.f, -1) : s.rigid.f)
-      : basis(slopeUp, unit(blend(slopeF, facing, s.mode === 'snow' ? .33 : 0)))
+    let desired = basis(slopeUp, unit(blend(slopeF, facing, s.mode === 'snow' ? .33 : 0)))
+    if (tracking) {
+      const seek = pickup(s, c, world, f)
+      const head = s.switch ? mul(s.rigid.f, -1) : s.rigid.f
+      desired = basis(unit(blend(s.rigid.u, slopeUp, seek)), blend(head, slopeF, seek))
+    }
     const response = decay(dt, tracking ? .029 : .057)
     const headUp = unit(blend(this.headFrame.u, desired.u, response))
     const a = this.headFrame.f, d = desired.f

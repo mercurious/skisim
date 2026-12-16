@@ -51,31 +51,46 @@ export class Session {
   private rewindRemainder = 0
   private replayIndex = 0
   private playhead = neutral()
-  replaying = false
+  private playback = false
+  onRestore?: () => void
+  get replaying() { return this.playback }
   constructor(world: Terrain, drop: Drop, config = defaults()) {
     this.sim = new Simulation(world, drop, config)
     this.sim.snow.recording = true
     this.run = { seed: world.seed, drop, tape: new Tape(), edits: [{ at: 0, values: structuredClone(config) }] }
   }
   get state() { return this.sim.s }
-  edit() {
-    if (this.replaying) return
-    const edits = this.run.edits, at = this.state.tick
-    while (edits.length && edits.at(-1)!.at >= at) edits.pop()
-    edits.push({ at, values: structuredClone(this.sim.config) })
-  }
-  private restore(at: number) {
-    const edits = this.run.edits
-    while (this.replayIndex + 1 < edits.length && edits[this.replayIndex + 1].at <= at) this.replayIndex++
-    Object.assign(this.sim.config, structuredClone(edits[this.replayIndex].values))
-  }
-  replay() {
-    this.replaying = true
-    this.replayIndex = 0
-    this.restore(0)
+  private initialize() {
     this.sim = new Simulation(this.sim.world, this.run.drop, this.sim.config)
     this.sim.snow.recording = true
     this.history.length = 0
+    this.rewindRemainder = 0
+  }
+  edit() {
+    // Editing the model is an explicit branch. Review-only lens and audio
+    // overrides do not reach here until the player actually takes control.
+    const edits = this.run.edits, at = this.state.tick
+    this.playback = false
+    this.run.tape.length = at
+    while (edits.length && edits.at(-1)!.at >= at) edits.pop()
+    edits.push({ at, values: structuredClone(this.sim.config) })
+    this.replayIndex = edits.length - 1
+    if (at === 0) this.initialize()
+  }
+  private restore(at: number, force = false) {
+    const edits = this.run.edits, old = this.replayIndex
+    while (this.replayIndex && edits[this.replayIndex].at > at) this.replayIndex--
+    while (this.replayIndex + 1 < edits.length && edits[this.replayIndex + 1].at <= at) this.replayIndex++
+    if (this.replayIndex === old && !force) return
+    const values = edits[this.replayIndex].values
+    for (const key of Object.keys(this.sim.config) as (keyof Settings)[]) Object.assign(this.sim.config[key], values[key])
+    this.onRestore?.()
+  }
+  replay() {
+    this.playback = true
+    this.replayIndex = 0
+    this.restore(0, true)
+    this.initialize()
   }
   advance(input: Intent, rewind = false) {
     const { sim, run } = this
@@ -91,10 +106,7 @@ export class Session {
         sim.s = { ...slot }
       }
       sim.snow.rewind(sim.s.tick)
-      if (run.edits.length > 1) {
-        this.replayIndex = 0
-        this.restore(sim.s.tick)
-      }
+      if (run.edits.length > 1) this.restore(sim.s.tick)
       return sim.s
     }
     if (this.replaying) {

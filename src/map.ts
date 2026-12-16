@@ -5,6 +5,7 @@ import { line, type LineSpec } from './lines.ts'
 import type { State } from './sim.ts'
 
 const width = 384, height = 626, south = bottom + 105
+const inset = 10, mapWidth = width - 2 * inset, mapHeight = height - 2 * inset
 export class TrailMap {
   private canvas = document.querySelector<HTMLCanvasElement>('#relief')!
   private input = document.querySelector<HTMLInputElement>('#seed')!
@@ -36,8 +37,10 @@ export class TrailMap {
     }
     const location = (e: MouseEvent) => {
       const rect = this.canvas.getBoundingClientRect()
-      const x = ((e.clientX - rect.left) / rect.width * 2 - 1) * limit
-      const z = this.top + (e.clientY - rect.top) / rect.height * this.span
+      const u = clamp(((e.clientX - rect.left) / rect.width * width - inset) / mapWidth)
+      const v = clamp(((e.clientY - rect.top) / rect.height * height - inset) / mapHeight)
+      const x = (u * 2 - 1) * limit
+      const z = this.top + v * this.span
       return { x, z }
     }
     this.canvas.onpointermove = e => {
@@ -74,17 +77,19 @@ export class TrailMap {
   }
   private paint() {
     const ctx = this.canvas.getContext('2d')!, m = this.world
-    const tx = (x: number) => width * (.5 + .5 * x / limit), tz = (z: number) => (z - this.top) / this.span * height
+    const tx = (x: number) => inset + mapWidth * (.5 + .5 * x / limit)
+    const tz = (z: number) => inset + (z - this.top) / this.span * mapHeight
+    const depthAt = (y: number) => this.top + (y - inset) / mapHeight * this.span
     if (!this.field) {
       const field = this.field = new ImageData(width, height)
       const row = new Float32Array(width)
       for (let j = 0; j < height; j++) {
-        const z = this.top + j / height * this.span
+        const z = depthAt(j)
         let prev = 0
         for (let i = 0; i < width; i++) {
-          const x = (i / width * 2 - 1) * limit
+          const x = ((i - inset) / mapWidth * 2 - 1) * limit
           const h = m.height(x, z)
-          const dx = i === 0 ? 0 : (h - prev) * width / (2 * limit), dz = j === 0 ? 0 : (h - row[i]) * height / this.span
+          const dx = i === 0 ? 0 : (h - prev) * mapWidth / (2 * limit), dz = j === 0 ? 0 : (h - row[i]) * mapHeight / this.span
           const contour = j > 0 && Math.floor(h / 100) !== Math.floor(row[i] / 100) ? .77 : 1
           const light = clamp((.73 + .54 * dx - .12 * dz) / Math.sqrt(1 + dx * dx + dz * dz), .22, 1.04) * contour
           let rgb = [207, 230, 242]
@@ -100,12 +105,13 @@ export class TrailMap {
     }
     ctx.putImageData(this.field, 0, 0)
     ctx.beginPath()
-    for (let y = 0; y <= height; y++) ctx.lineTo(tx(m.center(this.top + y * this.span / height)), y)
+    for (let y = 0; y <= height; y++) ctx.lineTo(tx(m.center(depthAt(y))), y)
     ctx.lineWidth = 2.1; ctx.strokeStyle = '#ea5323'; ctx.stroke()
+    ctx.fillStyle = '#10263b'; ctx.strokeStyle = '#f2f9ff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'
     for (const f of m.takeoffs) {
       const x = tx(f.x), y = tz(f.z)
-      ctx.fillStyle = '#173348'
-      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x - 4.3, y + 3); ctx.lineTo(x + 4.3, y + 3); ctx.closePath(); ctx.fill()
+      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x - 4.3, y + 3); ctx.lineTo(x + 4.3, y + 3)
+      ctx.closePath(); ctx.stroke(); ctx.fill()
     }
     ctx.textAlign = 'left'; ctx.font = '600 13px system-ui'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'
     for (const zone of zones) {

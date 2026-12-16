@@ -164,9 +164,16 @@ function sleeve(m: Mesh, leg: Leg, wave: number, pov: boolean) {
   const { lower, middle, upper } = jointFrames(hand, elbow, shoulder)
   const forearm = length(sub(elbow, hand)), arm = length(sub(shoulder, elbow))
   const cloth = new Panels(m)
-  cloth.row(hand, lower, .088, .061, .064, red, -.5)
-  cloth.row(hand, lower, .136, .081, .081, shell, -.36, .003)
-  cloth.row(hand, lower, .16, .087, .089, shell, .22, .005, side * .017)
+  // Knit the gauntlet and shell around the very same rings. Two overlapping
+  // lofts with different seam rotations cut through one another at the wrist.
+  cloth.row(hand, lower, .036, .061, .062, dark, -.42)
+  cloth.row(hand, lower, .058, .065, .065, navy, -.16)
+  cloth.row(hand, lower, .094, .068, .068, dark, -.12)
+  cloth.row(hand, lower, .119, .076, .076, navy, -.18)
+  cloth.row(hand, lower, .126, .078, .078, ice, -.13)
+  cloth.row(hand, lower, .132, .079, .079, black, -.09)
+  cloth.row(hand, lower, .142, .081, .081, shell, -.09)
+  cloth.row(hand, lower, .166, .087, .089, shell, .22, .003, side * .008)
   cloth.row(hand, lower, .19, .08, .078, shell, -.12, -.004, side * .011)
   cloth.row(hand, lower, .223, .087, .084, shell, .08, .005 + wave * .22, -side * .012)
   cloth.row(hand, lower, forearm - .087, .086, .082, red, -.08, -.004, side * .012)
@@ -189,7 +196,7 @@ function sleeve(m: Mesh, leg: Leg, wave: number, pov: boolean) {
   }
   // Lift-pass zipper on the inward-facing left sleeve, taped seam on the right.
   const inside = { r: mul(lower.r, -1), u: lower.u, f: mul(lower.f, -1) }
-  const bottom = along(hand, inside, 0, .144, .088), top = along(hand, inside, 0, .255, .089)
+  const bottom = along(hand, inside, 0, .156, .088), top = along(hand, inside, 0, .255, .089)
   if (side < 0) zip(m, bottom, top, inside, mint, wave)
   else m.segment(bottom, top, .003, .003, oxblood, -1, 5)
 }
@@ -204,9 +211,6 @@ function glove(m: Mesh, leg: Leg, p: Pose) {
     [.075, .053, .049, black]], black, 12)
   pad(m, at(-.047, -.004, .015), wrist, .035, .059, .04, slate, 8)
   pad(m, at(.011, -.015, .051), wrist, .045, .055, .018, slate)
-  m.loft(hand, wrist, [[.04, .057, .054], [.061, .065, .061, navy], [.08, .066, .062, dark],
-    [.091, .068, .065, slate], [.101, .069, .066, black], [.139, .083, .082, navy],
-    [.145, .085, .085, ice], [.15, .086, .086, dark]], dark, 12)
   m.box(at(-.011, .083, .064), wrist, .057, .023, .009, black)
   m.box(at(-.024, .083, .07), wrist, .019, .021, .005, mint)
 

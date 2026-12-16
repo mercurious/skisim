@@ -7,6 +7,7 @@ import { Clock, Session } from '../src/session.ts'
 import { range, slope } from '../src/terrain.ts'
 import { Simulation } from '../src/sim.ts'
 import { linked, powder, roller, terminal, turn } from './range.ts'
+import { driftArc, edgePath, limitSweep } from './paths.ts'
 
 test('a minute of measured pilot inputs replays identically at dissimilar display cadences', () => {
   const run = new Session(range(213), { x: 0, z: 0, speed: 6 })
@@ -45,6 +46,16 @@ test('measured path curvature under 45° edge, then progressive shear at speed a
   }
 })
 
+test('the carve follows each actual boot path; a fast feathered edge settles into a long drift', t => {
+  const path = edgePath(), drift = driftArc(), curve = limitSweep()
+  t.diagnostic(JSON.stringify({ path, drift }))
+  assert.ok(path.drift < .3 && path.error < .03)
+  assert.ok(drift.minSpeed > 19 && drift.maxSpeed < 22 && drift.falls === 0 && drift.x > 12)
+  assert.ok(drift.low > 2 && drift.high < 8 && drift.high - drift.low < 2)
+  assert.ok(curve[0].slip < .3 && curve.at(-1)!.slip > 1)
+  assert.ok(curve.some(x => x.measured > 12 && x.measured < 16 && x.slip > .3))
+})
+
 test('six linked turns pass smoothly from unloading into outside-ski pressure', t => {
   const line = linked()
   t.diagnostic(JSON.stringify(line))
@@ -67,6 +78,16 @@ test('a traverse that runs uphill reverses into switch without reversing the ski
   const u = neutral()
   for (let i = 0; i < 4 * HZ; i++) run.step(u)
   assert.ok(run.s.switch && run.s.vel.z > 4 && run.s.frame.f.z < -.91)
+})
+
+test('switch leaves the turn direction unchanged but moves the load to the other physical boot', () => {
+  const terrain = slope(7)
+  const regular = new Simulation(terrain, { x: 0, z: 0, speed: 13 })
+  const backwards = new Simulation(terrain, { x: 0, z: 0, speed: 13, switch: true })
+  const u = { ...neutral(), edge: .74 }
+  for (let i = 0; i < HZ * .55; i++) { regular.step(u); backwards.step(u) }
+  assert.ok(regular.s.leftLoad > 1 && backwards.s.rightLoad > 1)
+  assert.ok(Math.abs(regular.s.p.x - backwards.s.p.x) < .002)
 })
 
 test('the shoulders can slew a flat ski around a loaded shovel or tail', () => {

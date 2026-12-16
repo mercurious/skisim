@@ -39,7 +39,11 @@
       <h2>Trackpad</h2><p>Drag on the snow for the shoulders. Press O to lock the pointer for continuous movement, Esc to release.</p>
       <h2>Gamepad</h2><p>Left stick for hips, right stick for shoulders. Squeeze RT to flex, release to push. Bumpers reach for skis. X rewinds, B changes view and Y starts again.</p>
     </section>
-    <section id="settings" hidden><label class="select">Tune <select id="group"></select></label><div id="values"></div><button id="reset">Restore group defaults</button></section>
+    <section id="settings" hidden>
+      <label class="select">Tune <select id="group"></select></label>
+      <p id="readOnly" hidden>Physics follows the recording. Rewind and release to take over before tuning it.</p>
+      <div id="values"></div><button id="reset">Restore group defaults</button>
+    </section>
     <section id="map" hidden>
       <div class="map-grid">
         <canvas id="relief" aria-label="Relief map. Click to drop or use the list of zones."></canvas>
