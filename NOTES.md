@@ -34,7 +34,9 @@ The torso and head respond separately to the instantaneous ski frame. Track the 
 
 An elevated deck is a separate contact candidate, not a spike in the height field. Existing support and foot clearance decide whether to ride it or pass underneath. Stair support spans the tread noses. The map's feature starts give the skier a run-in. There is no auto-lock onto a rail. Nearby trees, lift towers and structures supply the passing sound.
 
-Settings affecting the simulation are part of the tape. Playback locks those values until the player branches. Visual and sound controls stay adjustable. The simulation uses unrounded JS numbers; render rates in the same engine reproduce the state exactly. Do not assume bit identity across math-library versions. The optional score is a bank of resonators struck by skiing events, not a running sequencer.
+Settings affecting the simulation are part of the tape. Playback locks those values until the player branches. Visual, haptic and sound controls stay adjustable. The simulation uses unrounded JS numbers; render rates in the same engine reproduce the state exactly. Do not assume bit identity across math-library versions. The optional score is a bank of resonators struck by skiing events, not a running sequencer.
+
+The live ranges are the schema for both launch defaults and the recording header. After changing the schema regenerate the tapes with `npm run record`. After changing the model, use `npm run numbers` and `npm run verify-media` against the last captures. The latter checks every recorded view, telemetry vector and audio cue on the playback engine. It does not compare pixels: visual changes need a new stepped capture.
 
 Native headless canvas exports were unreliable on both machines in different ways. Copy the presented texture before the swapchain advances, pass the mapped pixels to WebCodecs, and explicitly mark full-range output in AVC and the MP4 container. The sound renderer uses the same cues and DSP as the worklet. Timing runs omit capture and encoding. Tile forecasts spend a bounded slice of frame time staging future patches, but the visible cover is always selected by position.
 
