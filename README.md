@@ -104,3 +104,6 @@ npm run timing -- lab         # 1920×1080, 120 sampled frames/s
 ```
 
 For a quick still, `npm run capture -- local .cache/stills linked:follow:1.2 park:pov:3`. For a short timing trace, `npm run timing -- local 4 127` measures four seconds starting at 127 seconds into the descent without replacing the full measurement. Details, caveats and results are in [the report](evidence/REPORT.md).
+
+## AI Attribution
+Coded by Astra 6.3
